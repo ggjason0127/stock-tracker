@@ -45,6 +45,10 @@ jobs:
           fi
         continue-on-error: true
 
+      - name: 抓毛利率與研發費用（每季財報）
+        run: python fetch_financials.py
+        continue-on-error: true
+
       - name: 收集公司活動（重大訊息、除權息預告、美股財報日）
         run: python fetch_events.py
         continue-on-error: true

@@ -31,6 +31,10 @@
     {
       "id": "core",
       "name": "權值股"
+    },
+    {
+      "id": "spacex",
+      "name": "SpaceX"
     }
   ],
   "stocks": [
@@ -583,7 +587,8 @@
       "name": "敬鵬",
       "market": "TW",
       "groups": [
-        "pcb"
+        "pcb",
+        "spacex"
       ]
     },
     {
@@ -669,6 +674,46 @@
       "name": "S&P 500",
       "market": "IDX",
       "groups": []
+    },
+    {
+      "code": "6805",
+      "name": "富世達",
+      "market": "TW",
+      "groups": [
+        "spacex"
+      ]
+    },
+    {
+      "code": "4916",
+      "name": "事欣科",
+      "market": "TW",
+      "groups": [
+        "spacex"
+      ]
+    },
+    {
+      "code": "3491",
+      "name": "昇達科",
+      "market": "TW",
+      "groups": [
+        "spacex"
+      ]
+    },
+    {
+      "code": "6285",
+      "name": "啟碁",
+      "market": "TW",
+      "groups": [
+        "spacex"
+      ]
+    },
+    {
+      "code": "6715",
+      "name": "嘉基",
+      "market": "TW",
+      "groups": [
+        "spacex"
+      ]
     }
   ]
 }

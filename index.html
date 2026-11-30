@@ -412,7 +412,7 @@ function downloadCSV(){
 const BASIS = {ttm:"近四季", fy26:"今年預估", fy27:"明年預估"};
 const DEF_SET = {adjPerPoint:0.10, peCap:40, probs:[0.2,0.5,0.3],
   factors:[["規模與市場地位",.2],["客戶集中與地區風險",.15],["獲利能力與毛利趨勢",.2],["成長動能",.2],["財務風險（槓桿與流動性）",.15],["獲利品質與景氣循環",.1]]};
-let EST = {stocks:{}}, EVENTS = {events:[]}, REV = {};
+let EST = {stocks:{}}, EVENTS = {events:[]}, REV = {}, FIN = {stocks:{}};
 let FUND = {settings:{}, stocks:{}}, LOCAL = {settings:{}, stocks:{}}, mCode = null, view = "prices";
 
 async function loadFund(){
@@ -420,6 +420,8 @@ async function loadFund(){
   FUND.settings = Object.assign({}, DEF_SET, FUND.settings||{}); FUND.stocks = FUND.stocks || {};
   try{ const r = await fetch("data/estimates.json?t="+Date.now(), {cache:"no-store"}); if(r.ok) EST = await r.json(); }catch(e){}
   try{ const r = await fetch("data/events.json?t="+Date.now(), {cache:"no-store"}); if(r.ok) EVENTS = await r.json(); }catch(e){}
+  try{ const r = await fetch("data/financials.json?t="+Date.now(), {cache:"no-store"}); if(r.ok) FIN = await r.json(); }catch(e){}
+  FIN.stocks = FIN.stocks || {};
   try{ const r = await fetch("data/revenue.json?t="+Date.now(), {cache:"no-store"}); if(r.ok) REV = await r.json(); }catch(e){}
   EST.stocks = EST.stocks || {};
   try{ const l = JSON.parse(localStorage.getItem("valuationLocal")||"null"); if(l) LOCAL = l; }catch(e){}
@@ -574,6 +576,31 @@ function renderModel(){
       </div>
     </div>
   </div>`;
+
+
+  // ---- 毛利率與研發費用
+  h += (() => {
+    const pp = x => x==null ? "—" : fmt(x*100,1)+"%";
+    const dpp = (a,b) => a==null||b==null ? "" : `<span class="${cls(a-b)}" style="font-size:11px">（${sign(a-b)}${fmt((a-b)*100,1)}）</span>`;
+    const rowOf = c => { const f = FIN.stocks[c]; if(!f || !f.period) return null;
+      const q = f.q || {}, ly = f.q_ly || {}, cum = f.ttm || f.ytd || {};
+      return {c, name: DB.stocks[c]?.name || c, per: f.period, gm:q.gm, gmLy:ly.gm, rdr:q.rdr, om:q.om, gmCum:cum.gm, rdrCum:cum.rdr, cumLabel: f.ttm ? "近四季" : "今年累計"}; };
+    const me = rowOf(mCode);
+    const peers = m.peers.map(p => rowOf(p.c)).filter(Boolean);
+    const med = k => { const v = peers.map(r=>r[k]).filter(x=>x!=null); return v.length ? quart(v,.5) : null; };
+    const mg = med("gm"), mr = med("rdr"), mo = med("om");
+    if(!me && !peers.length) return `<div class="card pad"><h3>毛利率與研發費用</h3><div class="note">尚無財報資料（每季財報公布後由排程自動抓取）。</div></div>`;
+    const tr = (r, bold) => `<tr style="${bold?"font-weight:600":""}"><td style="text-align:left"><span class="code">${r.c}</span>${r.name}</td><td class="num">${r.per}</td>
+      <td class="num">${pp(r.gm)} ${dpp(r.gm, r.gmLy)}</td><td class="num">${pp(r.rdr)}</td><td class="num">${pp(r.om)}</td><td class="num hide-sm">${pp(r.gmCum)}</td><td class="num hide-sm">${pp(r.rdrCum)}</td></tr>`;
+    return `<div class="card pad"><h3>${s.name||mCode} 毛利率與研發費用 <small>最新一季；括號＝較去年同季（百分點）</small></h3>
+      ${me ? `<div class="stats" style="margin:0 0 10px">${[["毛利率", pp(me.gm), mg], ["研發費用率", pp(me.rdr), mr], ["營益率", pp(me.om), mo]]
+        .map(([k,v,md]) => `<div class="stat"><div class="k">${k}（${me.per}）</div><div class="v">${v}</div><div class="k">同業中位數 ${pp(md)}</div></div>`).join("")}</div>` : `<div class="note">${s.name||mCode} 尚無財報資料。</div>`}
+      <div style="overflow-x:auto"><table class="mt"><thead><tr><th>公司</th><th>期間</th><th>毛利率</th><th>研發費用率</th><th>營益率</th><th class="hide-sm">毛利率（累計）</th><th class="hide-sm">研發率（累計）</th></tr></thead><tbody>
+      ${me ? tr(me, true) : ""}${peers.map(r => tr(r, false)).join("")}
+      ${peers.length ? `<tr><td style="text-align:left" class="flat">同業中位數（${peers.length} 家）</td><td></td><td class="num flat">${pp(mg)}</td><td class="num flat">${pp(mr)}</td><td class="num flat">${pp(mo)}</td><td class="hide-sm"></td><td class="hide-sm"></td></tr>` : ""}
+      </tbody></table></div>
+      <div class="note" style="margin-top:8px">研發費用率＝研究發展費用 ÷ 營收。IC 設計等研發密集公司，毛利率高且研發投入高，通常代表產品有技術溢價；毛利率下滑但研發率上升，要留意獲利被壓縮。台股取自公開資訊觀測站財報（累計＝今年累計），美股取自 Yahoo（累計＝近四季）。</div></div>`;
+  })();
 
   // ---- 4. 同業
   const wsumW = m.st.factors.reduce((a,[n,w])=>a+(+w),0);
