@@ -214,6 +214,11 @@ async function load(){
     $("#banner").innerHTML = '<div class="banner">還沒有股價資料。請到 GitHub 的 Actions 手動執行一次「每日抓股價」。</div>';
   }
   if(DB.demo) $("#banner").innerHTML = '<div class="banner">目前顯示的是<b>示範股價</b>（隨機產生，非真實價格；有 11/06 收盤價的股票以該價為中心）。部署到 GitHub 並執行一次 Actions 後就會換成真實資料。</div>';
+  // 分頁以 watchlist.json 為準（新增分類不用等排程抓完資料）
+  try{ const r = await fetch("watchlist.json?t="+Date.now(), {cache:"no-store"}); if(r.ok){ const wl = await r.json();
+    if(Array.isArray(wl.groups)) DB.groups = wl.groups;
+    (wl.stocks||[]).forEach(w => { const st = DB.stocks[w.code]; if(st){ st.groups = w.groups || st.groups; if(w.name) st.name = st.name || w.name; } });
+  } }catch(e){}
   await loadFund();
   $("#updated").textContent = "最後更新：" + (DB.updated || "—") + "（台北時間）";
   buildGroups(); buildDates();
