@@ -163,14 +163,15 @@ def main():
     st = db.setdefault("stocks", {})
     ly, lq = latest_tw_quarter(today)
     yahoo = None
-    got = 0
+    got = fails = 0
     for s in wl:
         c, m = s["code"], s.get("market", "TW")
         if m not in ("TW", "US"):
             continue
         cur = st.get(c, {})
         tried = cur.get("tried")
-        recent = tried and (today - dt.date.fromisoformat(tried)).days < 2
+        # 已有資料的 2 天內不重抓；沒資料的（上次失敗）每次執行都重試
+        recent = bool(cur.get("period")) and tried and (today - dt.date.fromisoformat(tried)).days < 2
         try:
             if m == "TW":
                 if cur.get("period") == f"{ly}Q{lq}" or recent:
@@ -190,16 +191,18 @@ def main():
                 res = us_financials(yahoo, c) if yahoo and yahoo.crumb else None
             if res:
                 res["tried"] = today.isoformat()
-                st[c] = res; got += 1
+                st[c] = res; got += 1; fails = 0
                 q = res.get("q") or res.get("ytd") or {}
                 print(f"✓ {c:<6} {res['period']}  毛利率 {q.get('gm')}  研發 {q.get('rdr')}  營益率 {q.get('om')}")
             else:
-                cur["tried"] = today.isoformat(); st[c] = cur
+                cur["tried"] = today.isoformat(); st[c] = cur; fails += 1
                 print(f"✗ {c}: 無財報資料", file=sys.stderr)
         except Exception as e:  # noqa: BLE001
-            cur["tried"] = today.isoformat(); st[c] = cur
+            cur["tried"] = today.isoformat(); st[c] = cur; fails += 1
             print(f"✗ {c}: {e}", file=sys.stderr)
-        time.sleep(0.8 if m == "TW" else 0.3)
+        if m == "TW" and fails >= 3:  # 連續失敗多半是被公開資訊觀測站限流，暫停一下
+            print("  連續失敗，暫停 30 秒", file=sys.stderr); time.sleep(30); fails = 0
+        time.sleep(2.0 if m == "TW" else 0.3)
     db["updated"] = dt.datetime.now(TPE).strftime("%Y-%m-%d %H:%M")
     OUT.write_text(json.dumps(db, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"已寫入 {OUT}（本次更新 {got} 檔）")
