@@ -52,7 +52,7 @@
   .dhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
   .dname{font-size:18px;font-weight:600}
   .dprice{font-family:var(--mono);font-size:22px}
-  .chart{position:relative;width:100%;height:260px}
+  .chart{position:relative;width:100%;height:330px}
   .chart svg{width:100%;height:100%;display:block}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-120%);display:none}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:12px}
@@ -394,14 +394,23 @@ function renderDetail(){
 function drawChart(view, dp){
   const svg = $("#svg"), box = $("#chart").getBoundingClientRect();
   const W = box.width, H = box.height, P = {l:8, r:66, t:12, b:24};
+  const mkt = (DB.stocks[selected]||{}).market;
+  const vs = view.map(b=>b.v), hasV = vs.some(v=>v>0), VH = hasV ? Math.round(H*0.22) : 0, GAP = hasV ? 10 : 0;
+  const PB = H - P.b - VH - GAP;                       // 價格區底部
   const cs = view.map(b=>b.c), min = Math.min(...cs), max = Math.max(...cs), pad = (max-min)*0.08 || max*0.01;
   const y0 = min-pad, y1 = max+pad;
   const X = i => P.l + (view.length<2 ? 0 : i*(W-P.l-P.r)/(view.length-1));
-  const Y = v => P.t + (1-(v-y0)/(y1-y0))*(H-P.t-P.b);
+  const Y = v => P.t + (1-(v-y0)/(y1-y0))*(PB-P.t);
+  const vmax = hasV ? Math.max(...vs.filter(v=>v>0)) : 1;
+  const bw = Math.max(1, Math.min(10, (W-P.l-P.r)/Math.max(1,view.length)*0.7));
+  const upC = getComputedStyle(document.documentElement).getPropertyValue("--up").trim(), dnC = getComputedStyle(document.documentElement).getPropertyValue("--down").trim();
+  const vbars = !hasV ? "" : view.map((b,i)=>{ if(!(b.v>0)) return ""; const h = b.v/vmax*VH, pc = i ? view[i-1].c : (b.o ?? b.c);
+      return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-P.b-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${b.c>=pc?upC:dnC}" opacity=".55"/>`; }).join("")
+    + `<line x1="${P.l}" x2="${W-P.r}" y1="${H-P.b}" y2="${H-P.b}" stroke="var(--line)"/><text x="${W-P.r+6}" y="${H-P.b-VH+10}" font-size="11" fill="var(--muted)" font-family="var(--mono)">${vol(vmax,mkt)}</text><text x="${P.l}" y="${H-P.b-VH+10}" font-size="10" fill="var(--muted)">成交量</text>`;
   const up = cs[cs.length-1] >= cs[0];
   const col = getComputedStyle(document.documentElement).getPropertyValue(up?"--up":"--down").trim();
   const line = view.map((b,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(b.c).toFixed(1)}`).join("");
-  const area = line + `L${X(view.length-1)},${H-P.b}L${X(0)},${H-P.b}Z`;
+  const area = line + `L${X(view.length-1)},${PB}L${X(0)},${PB}Z`;
   let grid = "";
   for(let k=0;k<=3;k++){
     const v = y0 + (y1-y0)*k/3, y = Y(v);
@@ -412,7 +421,7 @@ function drawChart(view, dp){
     .map(i=>`<text x="${X(i)}" y="${H-6}" font-size="11" fill="var(--muted)" text-anchor="${i===0?"start":i===view.length-1?"end":"middle"}">${view[i].d}</text>`).join("");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-    ${grid}<path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+    ${grid}${vbars}<path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
     ${ticks}<line id="cross" y1="${P.t}" y2="${H-P.b}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/><circle id="dot" r="4" fill="${col}" style="display:none"/>`;
   const tip = $("#tip"), cross = svg.querySelector("#cross"), dot = svg.querySelector("#dot");
   svg.onpointermove = e => {
@@ -422,7 +431,7 @@ function drawChart(view, dp){
     cross.setAttribute("x1",X(i)); cross.setAttribute("x2",X(i)); cross.style.display="";
     dot.setAttribute("cx",X(i)); dot.setAttribute("cy",Y(b.c)); dot.style.display="";
     tip.style.display="block"; tip.style.left = X(i)+"px"; tip.style.top = Y(b.c)+"px";
-    tip.textContent = `${b.d}  ${fmt(b.c,dp)}`;
+    tip.textContent = `${b.d}  ${fmt(b.c,dp)}${b.v>0 ? "  量 "+vol(b.v,mkt) : ""}`;
   };
   svg.onpointerleave = () => { tip.style.display="none"; cross.style.display="none"; dot.style.display="none"; };
 }

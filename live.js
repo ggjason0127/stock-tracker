@@ -384,7 +384,7 @@
     if (db && db.history && db.history.length && r !== "1d" && r !== "5d") {
       const n = { "1mo": 22, "6mo": 132, "1y": 252, "5y": 99999 }[r] || 66;
       const h = db.history.slice(-n);
-      svChart = { meta: { prev: null, gmt: 0 }, r, t: h.map(b => Date.parse(b.d)), c: h.map(b => b.c), daily: true };
+      svChart = { meta: { prev: null, gmt: 0 }, r, t: h.map(b => Date.parse(b.d)), c: h.map(b => b.c), v: h.map(b => b.v), daily: true };
       drawSv();
       if (msg && !W()) msg.textContent = "目前是盤後歷史資料；設定中繼站後可看即時與當日走勢。";
     } else {
@@ -399,18 +399,26 @@
     const ch = svChart, intraday = ch.r === "1d" && !ch.daily, gmt = (ch.meta && ch.meta.gmt) || 0;
     const box = boxEl.getBoundingClientRect(), Wd = box.width, H = box.height, P = { l: 8, r: 66, t: 12, b: 24 };
     const cs = ch.c, n = cs.length, prev = ch.meta && ch.meta.prev;
+    const vs = ch.v || [], hasV = vs.some(v => v > 0), VH = hasV ? Math.round(H * 0.22) : 0, PB = H - P.b - VH - (hasV ? 10 : 0);
     let lo = Math.min(...cs), hi = Math.max(...cs);
     if (intraday && prev) { lo = Math.min(lo, prev); hi = Math.max(hi, prev); }
     const pad = (hi - lo) * 0.08 || hi * 0.01 || 1, y0 = lo - pad, y1 = hi + pad;
     const tp = intraday && ch.meta.tp ? ch.meta.tp : null;
     const X = i => tp ? P.l + Math.max(0, Math.min(1, (ch.t[i] - tp[0]) / (tp[1] - tp[0]))) * (Wd - P.l - P.r)
                       : P.l + (n < 2 ? 0 : i * (Wd - P.l - P.r) / (n - 1));
-    const Y = v => P.t + (1 - (v - y0) / (y1 - y0)) * (H - P.t - P.b);
+    const Y = v => P.t + (1 - (v - y0) / (y1 - y0)) * (PB - P.t);
+    const isTW = cur && cur.mkt === "TW", vfmt = v => isTW ? fmt(v / 1000, 0) + " 張" : (v >= 1e6 ? fmt(v / 1e6, 1) + "M" : fmt(v, 0));
+    const vmax = hasV ? Math.max(...vs.filter(v => v > 0)) : 1;
+    const bw = Math.max(1, Math.min(10, (Wd - P.l - P.r) / Math.max(1, n) * 0.7));
+    const cssv = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+    const vbars = !hasV ? "" : vs.map((v, i) => { if (!(v > 0)) return ""; const h = v / vmax * VH, pc = i ? cs[i - 1] : (intraday && prev ? prev : cs[i]);
+        return `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(H - P.b - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${cs[i] >= pc ? cssv("--up") : cssv("--down")}" opacity=".55"/>`; }).join("")
+      + `<line x1="${P.l}" x2="${Wd - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)"/><text x="${Wd - P.r + 6}" y="${H - P.b - VH + 10}" font-size="11" fill="var(--muted)" font-family="var(--mono)">${vfmt(vmax)}</text><text x="${P.l}" y="${H - P.b - VH + 10}" font-size="10" fill="var(--muted)">成交量</text>`;
     const base = intraday && prev ? prev : cs[0];
     const up = cs[n - 1] >= base;
     const col = getComputedStyle(document.documentElement).getPropertyValue(up ? "--up" : "--down").trim();
     const line = cs.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("");
-    const area = line + `L${X(n - 1)},${H - P.b}L${X(0)},${H - P.b}Z`;
+    const area = line + `L${X(n - 1)},${PB}L${X(0)},${PB}Z`;
     const lab = t => intraday || ch.r === "5d" ? new Date(t + gmt * 1000).toISOString().slice(ch.r === "5d" ? 5 : 11, 16).replace("T", " ") : new Date(t).toISOString().slice(0, 10);
     let grid = "";
     for (let k = 0; k <= 3; k++) {
@@ -422,7 +430,7 @@
       .map(i => `<text x="${X(i)}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${lab(ch.t[i])}</text>`).join("");
     svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
     svg.innerHTML = `<defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      ${grid}${base_}<path d="${area}" fill="url(#g2)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>
+      ${grid}${base_}${vbars}<path d="${area}" fill="url(#g2)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>
       ${ticks}<line id="svCross" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/><circle id="svDot" r="4" fill="${col}" style="display:none"/>`;
     const tip = $("#svTip"), cross = svg.querySelector("#svCross"), dot = svg.querySelector("#svDot");
     svg.onpointermove = e => {
@@ -433,7 +441,7 @@
       dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(cs[i])); dot.style.display = "";
       tip.style.display = "block"; tip.style.left = X(i) + "px"; tip.style.top = Y(cs[i]) + "px";
       const chg = base ? (cs[i] / base - 1) * 100 : null;
-      tip.textContent = `${lab(ch.t[i])}  ${fmt(cs[i], 2)}${chg == null ? "" : "  " + sign(chg) + fmt(chg, 2) + "%"}`;
+      tip.textContent = `${lab(ch.t[i])}  ${fmt(cs[i], 2)}${chg == null ? "" : "  " + sign(chg) + fmt(chg, 2) + "%"}${vs[i] > 0 ? "  量 " + vfmt(vs[i]) : ""}`;
     };
     svg.onpointerleave = () => { tip.style.display = "none"; cross.style.display = "none"; dot.style.display = "none"; };
   }
