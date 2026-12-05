@@ -37,6 +37,10 @@ jobs:
       - name: 抓股價
         run: python fetch_prices.py --backfill "${{ github.event.inputs.backfill || '0' }}"
 
+      - name: 全市場行情、搜尋代號清單、官方最新財報
+        run: python fetch_market.py
+        continue-on-error: true
+
       - name: 抓 EPS（官方本益比、月營收推估、分析師共識）
         run: |
           if [ "${{ github.event.schedule }}" = "17 2 11 * *" ] || [ "${{ github.event.inputs.revenue }}" = "true" ]; then
