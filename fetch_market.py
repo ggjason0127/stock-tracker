@@ -203,26 +203,50 @@ def statements_tw():
 
 
 # ---------------- 美股代號清單 ----------------
+def get_text(url, headers):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=40) as r:
+        return r.read().decode("utf-8", "replace")
+
+
 def symbols_us():
+    out, seen = [], set()
+    sec_ua = {"User-Agent": "stock-tracker ggjason0127@users.noreply.github.com", "Accept": "application/json"}
     try:
-        js = get_json(SEC_TICKERS, headers={"User-Agent": UA["User-Agent"], "Accept": "application/json"})
+        js = get_json(SEC_TICKERS, headers=sec_ua)
+        ix = {k: i for i, k in enumerate(js.get("fields", []))}
+        for row in js.get("data", []):
+            t, n, e = row[ix["ticker"]], row[ix["name"]], row[ix["exchange"]]
+            if t and e and e.upper() != "OTC" and t not in seen:
+                seen.add(t); out.append([t, n, e])
+        print(f"SEC 清單：{len(out)}")
     except Exception as e:  # noqa: BLE001
         print(f"⚠ SEC 清單: {e}", file=sys.stderr)
-        return None
-    fields = js.get("fields", [])
-    ix = {k: i for i, k in enumerate(fields)}
-    seen, out = set(), []
-    for row in js.get("data", []):
-        t, n, e = row[ix["ticker"]], row[ix["name"]], row[ix["exchange"]]
-        if not t or not e or e.upper() == "OTC" or t in seen:
-            continue
-        seen.add(t)
-        out.append([t, n, e])  # 與 Yahoo 相同格式（例如 BRK-B）
+    # 備援／補充：Nasdaq Trader 代號目錄（含 ETF）
+    for url, exch in (("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", "Nasdaq"),
+                      ("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", None)):
+        try:
+            lines = get_text(url, {"User-Agent": UA["User-Agent"]}).splitlines()
+            head = lines[0].split("|")
+            n0 = 0
+            for ln in lines[1:]:
+                f = dict(zip(head, ln.split("|")))
+                t = (f.get("Symbol") or f.get("ACT Symbol") or "").strip()
+                if not t or f.get("Test Issue") == "Y" or "File Creation" in ln or "$" in t:
+                    continue
+                t = t.replace(".", "-")
+                if t in seen:
+                    continue
+                name = (f.get("Security Name") or "").split(" - ")[0].strip()
+                ex = exch or {"N": "NYSE", "A": "NYSE American", "P": "NYSE Arca", "Z": "Cboe", "V": "IEX"}.get(f.get("Exchange"), "US")
+                seen.add(t); out.append([t, name, ex]); n0 += 1
+            print(f"Nasdaq Trader {exch or 'other'}：新增 {n0}")
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠ Nasdaq Trader: {e}", file=sys.stderr)
     for t, n, e in US_EXTRA:
         if t not in seen:
             out.append([t, n, e])
     out.sort(key=lambda x: x[0])
-    return out
+    return out if len(out) > len(US_EXTRA) else None
 
 
 def main():
@@ -242,7 +266,7 @@ def main():
             old = json.loads(sym_path.read_text("utf-8"))
         except Exception:  # noqa: BLE001
             old = {}
-    us = symbols_us() or old.get("us", [])
+    us = symbols_us() or old.get("us") or [[t, n, e] for t, n, e in US_EXTRA]
     twl = [[r[0], r[1], r[2]] for r in tw] or old.get("tw", [])
     sym_path.write_text(json.dumps({"updated": now, "tw": twl, "us": us}, ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"代號清單：台股 {len(twl)}、美股 {len(us)}")
