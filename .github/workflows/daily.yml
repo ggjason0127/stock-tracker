@@ -41,6 +41,10 @@ jobs:
         run: python fetch_market.py
         continue-on-error: true
 
+      - name: 券商分點進出（MoneyDJ）
+        run: python fetch_branch.py
+        continue-on-error: true
+
       - name: 抓 EPS（官方本益比、月營收推估、分析師共識）
         run: |
           if [ "${{ github.event.schedule }}" = "17 2 11 * *" ] || [ "${{ github.event.inputs.revenue }}" = "true" ]; then

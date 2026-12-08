@@ -165,7 +165,7 @@
   </header>
   <div id="banner"></div>
   <div class="search"><span class="ico">🔍</span><input id="q" type="search" placeholder="搜尋台股、美股代號或名稱（2330、台積、NVDA）" autocomplete="off" enterkeyhint="search"><div class="qres" id="qres"></div></div>
-  <nav class="tabs"><button data-v="prices" class="on">自選股</button><button data-v="stock">個股</button><button data-v="market">全市場</button><button data-v="model">估值模型</button><button data-v="report">月報</button><button data-v="beta">組合 Beta</button></nav>
+  <nav class="tabs"><button data-v="prices" class="on">自選股</button><button data-v="stock">個股</button><button data-v="market">全市場</button><button data-v="branch">分點</button><button data-v="model">估值模型</button><button data-v="report">月報</button><button data-v="beta">組合 Beta</button></nav>
 
   <section id="vPrices">
   <div class="card">
@@ -211,6 +211,7 @@
 
   <section id="vStock" style="display:none"><div id="sBody"><div class="card pad note">在上方搜尋框輸入代號或名稱，就能看任何台股、美股的即時股價、走勢圖與財報。</div></div></section>
   <section id="vMarket" style="display:none"><div id="kBody"></div></section>
+  <section id="vBranch" style="display:none"><div id="bBody"></div></section>
   <section id="vReport" style="display:none"><div id="rBody"></div></section>
   <section id="vBeta" style="display:none"><div id="bBody"></div></section>
 
@@ -559,8 +560,10 @@ function switchView(v){
   $("#vBeta").style.display = v==="beta" ? "" : "none";
   $("#vStock").style.display = v==="stock" ? "" : "none";
   $("#vMarket").style.display = v==="market" ? "" : "none";
-  $("#grp").style.display = $("#date").style.display = (v==="stock"||v==="market") ? "none" : "";
+  $("#vBranch").style.display = v==="branch" ? "" : "none";
+  $("#grp").style.display = $("#date").style.display = (v==="stock"||v==="market"||v==="branch") ? "none" : "";
   if(window.LIVE) LIVE.onView(v);
+  if(v==="branch" && window.BRANCH) BRANCH.render();
   $("#copy").style.display = $("#csv").style.display = v==="prices" ? "" : "none";
   if(v==="model"){ if(!mCode) buildModelSelect(); renderModel(); }
   if(v==="report") renderReport();
@@ -903,5 +906,6 @@ addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
 <script src="live.js"></script>
+<script src="branch.js"></script>
 </body>
 </html>
