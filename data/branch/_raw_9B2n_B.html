@@ -1,0 +1,1595 @@
+<!DOCTYPE>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=big5">
+<script language="JavaScript"><!--
+document.writeln('<script language="JavaScript" src="/z/js/jquery.djjs"></script>\n');
+// --></script>
+<script language="JavaScript" src="/z/js/jsFunction.djjs"></script>
+<script language="JavaScript" src="/z/js/isSpecialKind.djjs"></script>
+<script language="JavaScript" src="/z/js/mdj.js"></script>
+<script type="text/javascript" src="/z/js/Applet2Canvas.djjs"></script>
+<script type="text/javascript" src="/z/js/DJWebGraph.djjs"></script>
+<script type="text/javascript" src="/z/js/xml2jsonJS.djjs"></script>
+<script type="text/javascript" src="/z/js/json2xmlJS.djjs"></script>
+<script type="text/javascript" src="/z/js/json2.djjs"></script>
+<script type="text/javascript" src="/z/js/GenUpDownJS.djjs"></script>
+<link rel=stylesheet href="/z/js/mdj.css" type="text/css">
+<title>券商進出排行</title>
+</head>
+<script language="JavaScript"><!--
+CheckMenu(8, '');
+function chkSetUpMenu(){ 
+	if (typeof(SetUpMenu) == 'function'){
+		SetUpMenu(8,'');
+}
+	else
+		setTimeout(function(){chkSetUpMenu();},5000);
+}
+// --></script>
+<body leftmargin="0" topmargin="0" marginwidth="0" marginheight="0">
+<div id="SysJustIFRAMEDIV">
+<table border="0" cellpadding="0" cellspacing="0" width="100%"><tr><td colspan="3" valign="top" align="left">
+<script language="javascript" src="/z/js/disableselectionjs.djjs"></script>
+<script language="javascript" src="/z/js/SU.js"></script>
+<script language="javascript"><!--
+ chkSetUpMenu();
+//--></script>
+</td></tr>
+<tr><td valign="top" align="left">
+<script language="javascript" src="/z/js/SL.js"></script>
+<script language="javascript"><!--
+ SetLeftMenu(8,'')
+//--></script>
+</td><td valign="top" width="99%">
+<script language="javascript"><!--
+if(typeof(ContentCenterBegin) == 'function'){ 	ContentCenterBegin();
+ } 
+//--></script>
+<script language="javascript" src="/z/js/zbrokerjs.djjs"></script>
+
+<script>
+	// 將字串轉為 hex 格式, eg. &#xHH
+	function toHex_js(str) {
+		var result = "";
+		if (typeof (str) !== 'string') return '';
+
+		for (var i = 0; i < str.length; i++) {
+			var partial = str.charCodeAt(i).toString(16);
+
+			while (partial.length !== 4)
+				partial = "0" + partial;
+			result += partial;
+		}
+		return result;
+	}
+
+	// 切選 券商公司List 
+	function GoPage() {
+		var sUrl = '/z/zg/zgb/zgb0.djhtm?';
+
+		var sFrmObj = document.frm;
+		var sA = sFrmObj.sel_Broker.options[sFrmObj.sel_Broker.selectedIndex].value;
+		var sB = sFrmObj.sel_BrokerBranch.options[sFrmObj.sel_BrokerBranch.selectedIndex].value;
+			//sB = toHex_js(sB);
+
+		sUrl = sUrl + 'a=' + sA + '&b=' + sB;
+		//console.log(sUrl);
+		document.location.href = sUrl;
+	}
+
+	// 切選 張數 或 金額
+	function goChg(sKind) {
+		var sUrl = '/z/zg/zgb/zgb0.djhtm?';
+
+		var sFrmObj = document.frm;
+		var sA = sFrmObj.sel_Broker.options[sFrmObj.sel_Broker.selectedIndex].value;
+		var sB = sFrmObj.sel_BrokerBranch.options[sFrmObj.sel_BrokerBranch.selectedIndex].value;
+			//sB = toHex_js(sB);
+
+		var sDay = sFrmObj.S1.options[sFrmObj.S1.selectedIndex].value;
+
+		var sDate = sFrmObj.Y2.options[sFrmObj.Y2.selectedIndex].value + '-'; 	//起始日期
+		sDate = sDate + sFrmObj.M2.options[sFrmObj.M2.selectedIndex].value + '-';
+		sDate = sDate + sFrmObj.D2.options[sFrmObj.D2.selectedIndex].value;
+
+		var eDate = sFrmObj.Y1.options[sFrmObj.Y1.selectedIndex].value + '-'; 	//結束日期
+		eDate = eDate + sFrmObj.M1.options[sFrmObj.M1.selectedIndex].value + '-';
+		eDate = eDate + sFrmObj.D1.options[sFrmObj.D1.selectedIndex].value;	// 結束日期
+
+		if (sDay != '0') {
+			sUrl = sUrl + 'a=' + sA + '&b=' + sB + '&c=' + sKind + '&d=' + sDay;
+		}
+		else {
+			sUrl = sUrl + 'a=' + sA + '&b=' + sB + '&c=' + sKind + '&e=' + sDate + '&f=' + eDate;
+		}
+		document.location.href = sUrl;
+	}
+
+	// 切選 近N 日 下拉選單
+	function goChgDay() {
+		var sUrl = '/z/zg/zgb/zgb0.djhtm?';
+
+		var sFrmObj = document.frm;
+		var sA = sFrmObj.sel_Broker.options[sFrmObj.sel_Broker.selectedIndex].value;
+		var sB = sFrmObj.sel_BrokerBranch.options[sFrmObj.sel_BrokerBranch.selectedIndex].value;
+			//sB = toHex_js(sB);
+
+		var sDay = sFrmObj.S1.options[sFrmObj.S1.selectedIndex].value;
+		var sKind = $('input[name=R1]:checked').val();
+		sUrl = sUrl + 'a=' + sA + '&b=' + sB + '&c=' + sKind + '&d=' + sDay;
+		document.location.href = sUrl;
+	}
+
+	// 切選 起訖日期之 下拉選單
+	function goChgYMD() {
+		var sUrl = '/z/zg/zgb/zgb0.djhtm?';
+
+		var sFrmObj = document.frm;
+
+		if (CheckDate()) {
+			var sA = sFrmObj.sel_Broker.options[sFrmObj.sel_Broker.selectedIndex].value;
+			var sB = sFrmObj.sel_BrokerBranch.options[sFrmObj.sel_BrokerBranch.selectedIndex].value;
+				//sB = toHex_js(sB);
+
+			var sKind = $('input[name=R1]:checked').val();
+
+			var sDate = sFrmObj.Y2.options[sFrmObj.Y2.selectedIndex].value + '-'; 	//起始日期
+			sDate = sDate + sFrmObj.M2.options[sFrmObj.M2.selectedIndex].value + '-';
+			sDate = sDate + sFrmObj.D2.options[sFrmObj.D2.selectedIndex].value;
+
+			var eDate = sFrmObj.Y1.options[sFrmObj.Y1.selectedIndex].value + '-'; 	//結束日期
+			eDate = eDate + sFrmObj.M1.options[sFrmObj.M1.selectedIndex].value + '-';
+			eDate = eDate + sFrmObj.D1.options[sFrmObj.D1.selectedIndex].value; // 結束日期				
+
+			sUrl = sUrl + 'a=' + sA + '&b=' + sB + '&c=' + sKind + '&e=' + sDate + '&f=' + eDate;
+
+			document.location.href = sUrl;
+		}
+	}
+</script>
+<table border="0">
+<tr><td class="t0" valign="top">
+	<table id="oMainTable" class="t01" border="0" cellspacing="1" cellpadding="1">
+	<form name="frm" id="frm">
+	<tr id="oScrollHead"><td class="t10" colspan="2">
+<SCRIPT LANGUAGE=javascript><!--
+ var sObj = eval('document.' + 'frm'); 
+	iID = '003900420032006e';
+	GenFundCorpCombo('9B00','003900420032006e','frm');
+	for (i=0;i<sObj.sel_Broker.options.length;i++)
+	{
+		var tmpID1 = sObj.sel_Broker.options[i].value.toUpperCase();
+		if (tmpID1 == '9B00') 
+		{
+			sObj.sel_Broker.selectedIndex = i;
+			break;
+		}
+	}
+	for (i=0;i<sObj.sel_BrokerBranch.options.length;i++)
+	{
+		var tmpID2 = sObj.sel_BrokerBranch.options[i].value.toUpperCase();
+		if (iID != '')
+		{
+			if (tmpID2 == iID )
+			{
+				sObj.sel_BrokerBranch.selectedIndex = i;
+				break;
+			}
+		}
+		else
+			sObj.sel_BrokerBranch.selectedIndex = 0;
+	}
+//--></SCRIPT>
+分點明細查詢
+	<div class="t11">單位：仟元 ／ 資料日期：20261208</div>	</td></tr>
+	<tr><td class="t12" colspan="2">
+	<select name="S1" onChange="javascript:goChgDay();">
+	<option value="0">請選擇</option>
+	<option value="1" selected>近一日</option>
+	<option value="5">近五日</option>
+	<option value="10">近十日</option>
+	<option value="20">近20日</option>
+	<option value="40">近40日</option>
+	</select>
+	 自設區間：
+<script language="JavaScript" src="/z/js/month.djjs"></script>
+從　<SELECT name="Y2" onChange="javascript:SetMonthDate(document.frm.Y2,document.frm.M2,document.frm.D2);">
+	<OPTION value="91"></OPTION>
+</SELECT>年 
+<SELECT name="M2" onChange="javascript:SetMonthDate(document.frm.Y2,document.frm.M2,document.frm.D2);">
+	<OPTION value="-1"></OPTION>
+</SELECT>月 
+<SELECT name="D2">
+	<OPTION value="-1"></OPTION>
+</SELECT>日 
+ ～ 
+<SELECT name="Y1" onChange="javascript:SetMonthDate(document.frm.Y1,document.frm.M1,document.frm.D1);">
+	<OPTION value="91"></OPTION>
+</SELECT>年 
+<SELECT name="M1" onChange="javascript:SetMonthDate(document.frm.Y1,document.frm.M1,document.frm.D1);">
+	<OPTION value="-1"></OPTION>
+</SELECT>月 
+<SELECT name="D1">
+	<OPTION value="-1"></OPTION>
+</SELECT>日 
+<input type='hidden' name='bDate'>
+<input type='hidden' name='eDate'>
+<SCRIPT LANGUAGE=javascript><!--
+	var toDay ='2026/12/8'
+	var getYMD1 = '2026/12/8';
+	var getYMD2 = '2026/12/8';
+	PageInit(document.frm);
+	function PageInit(obj)
+	{	//在 BODY onLoad 時候的初始化
+		ShowYear(obj.Y1,'2026/12/8',1,'N');
+		ShowYear(obj.Y2,'2026/12/8',1,'N');
+		SetOptionValue(obj.M1,1,12);
+		SetOptionValue(obj.M2,1,12);
+		//設定初始值
+		var YMDary1,Hary1;
+		if (getYMD1.indexOf(' ') > -1 ) {
+			YMDary1 = getYMD1.split(' ')[0].split('/');
+		}else {
+			YMDary1 = getYMD1.split('/');
+		}
+		SetFocus(obj.Y1,YMDary1[0]);
+		SetFocus(obj.M1,YMDary1[1]);
+		var YMDary2,Hary2;
+		if (getYMD2.indexOf(' ') > -1 ) {
+			YMDary2 = getYMD2.split(' ')[0].split('/');
+		}else {
+			YMDary2 = getYMD2.split('/');
+		}
+		SetFocus(obj.Y2,YMDary2[0]);
+		SetFocus(obj.M2,YMDary2[1]);
+		SetMonthDate(obj.Y1,obj.M1,obj.D1);
+		SetMonthDate(obj.Y2,obj.M2,obj.D2);
+		SetFocus(obj.D2,YMDary2[2]);
+		SetFocus(obj.D1,YMDary1[2]);
+		removeToday(obj.Y1,obj.M1,obj.D1,toDay);
+		removeToday(obj.Y2,obj.M2,obj.D2,toDay);
+	}
+	function CheckDate()
+	{
+		var Frm = document.frm;
+		var y1 = parseInt(Frm.Y1.options[Frm.Y1.selectedIndex].value);
+		var m1 = parseInt(Frm.M1.options[Frm.M1.selectedIndex].value);
+		var d1 = parseInt(Frm.D1.options[Frm.D1.selectedIndex].value);
+		var y2 = parseInt(Frm.Y2.options[Frm.Y2.selectedIndex].value);
+		var m2 = parseInt(Frm.M2.options[Frm.M2.selectedIndex].value);
+		var d2 = parseInt(Frm.D2.options[Frm.D2.selectedIndex].value);
+		var sEDate = y1 + '-' + m1 + '-' + d1;
+		var sBDate = y2 + '-' + m2 + '-' + d2;
+		Frm.bDate.value = sBDate;
+		Frm.eDate.value = sEDate;
+		return checkBEdate(sBDate,sEDate);
+	}
+	function checkBEdate(sBDate,sEDate)
+	{
+		var aymd1 = sBDate.split(' ')[0].split('-');
+		var aymd2 = sEDate.split(' ')[0].split('-');
+		if (aymd1.length < 3 || aymd2.length < 3 ) {
+			alert ('日期選擇錯誤!!');
+			return false;
+		}
+		var nbdate = parseInt(aymd1[0])*1000000 + parseInt(aymd1[1])*10000 + parseInt(aymd1[2])*100;
+		var nedate = parseInt(aymd2[0])*1000000 + parseInt(aymd2[1])*10000 + parseInt(aymd2[2])*100;
+		if (nbdate > nedate) {
+			alert('您所輸入的起始日期大於結束日期');
+			return false;
+		}
+		return true;
+	}
+//--></SCRIPT>
+　<INPUT type="button" name="BB" value="查詢" onclick="javascript:goChgYMD();">
+	<INPUT type="radio" name="R1" id="R1" value="E"  onClick="javascript:goChg('E');">張數　
+	<INPUT type="radio" name="R1" id="R1" value="B"  checked onClick="javascript:goChg('B');">金額　
+	</td></tr>
+	</form>
+	<tr>
+	<TD width="25%" valign="top">
+<table width="100%" class="t0" cellspacing="1" cellpadding="2" border="0" valign="top">
+<tr><td class="t2" colspan="4">買超</td></tr>
+<tr>
+<td class="t2" width="25%">券商名稱</td>
+<td class="t2" width="25%">買進金額</td>
+<td class="t2" width="25%">賣出金額</td>
+<td class="t2" width="25%">差額</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3105','穩懋');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>199,309</td>
+<td class="t3n1" nowrap>19,618</td>
+<td class="t3n1" nowrap>179,691</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3163','波若威');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>34,577</td>
+<td class="t3n1" nowrap>2,101</td>
+<td class="t3n1" nowrap>32,476</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2408','南亞科');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>42,279</td>
+<td class="t3n1" nowrap>13,603</td>
+<td class="t3n1" nowrap>28,676</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2330','台積電');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>26,386</td>
+<td class="t3n1" nowrap>2,382</td>
+<td class="t3n1" nowrap>24,004</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS7828','創新服務');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>14,183</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>14,183</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3189','景碩');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>23,554</td>
+<td class="t3n1" nowrap>14,027</td>
+<td class="t3n1" nowrap>9,527</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3443','創意');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>6,479</td>
+<td class="t3n1" nowrap>66</td>
+<td class="t3n1" nowrap>6,413</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS0050','元大台灣50');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>4,313</td>
+<td class="t3n1" nowrap>875</td>
+<td class="t3n1" nowrap>3,438</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3665','貿聯-KY');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>4,642</td>
+<td class="t3n1" nowrap>1,405</td>
+<td class="t3n1" nowrap>3,237</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS7769','鴻勁');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>6,139</td>
+<td class="t3n1" nowrap>3,010</td>
+<td class="t3n1" nowrap>3,129</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6442','光聖');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,995</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>2,995</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2360','致茂');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,373</td>
+<td class="t3n1" nowrap>6</td>
+<td class="t3n1" nowrap>2,367</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2474','可成');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,184</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>2,184</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8299','群聯');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,710</td>
+<td class="t3n1" nowrap>31</td>
+<td class="t3n1" nowrap>1,679</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2347','聯強');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,629</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,629</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('00631L');">00631L元大台灣50正2</a>
+</td>
+<td class="t3n1" nowrap>2,831</td>
+<td class="t3n1" nowrap>1,259</td>
+<td class="t3n1" nowrap>1,572</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2890','永豐金');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,178</td>
+<td class="t3n1" nowrap>704</td>
+<td class="t3n1" nowrap>1,474</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3167','大量');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,655</td>
+<td class="t3n1" nowrap>1,282</td>
+<td class="t3n1" nowrap>1,373</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6418','詠昇');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,265</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,265</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2327','國巨*');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>3,832</td>
+<td class="t3n1" nowrap>2,595</td>
+<td class="t3n1" nowrap>1,237</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2355','敬鵬');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>4,178</td>
+<td class="t3n1" nowrap>2,950</td>
+<td class="t3n1" nowrap>1,228</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6690','安碁資訊');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,187</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,187</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('00406A');">00406A主動中信台灣收益</a>
+</td>
+<td class="t3n1" nowrap>1,055</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,055</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2308','台達電');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>8,513</td>
+<td class="t3n1" nowrap>7,500</td>
+<td class="t3n1" nowrap>1,013</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6505','台塑化');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,036</td>
+<td class="t3n1" nowrap>172</td>
+<td class="t3n1" nowrap>864</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8271','宇瞻');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>861</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>861</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('00919');">00919群益台灣精選高息</a>
+</td>
+<td class="t3n1" nowrap>928</td>
+<td class="t3n1" nowrap>83</td>
+<td class="t3n1" nowrap>845</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2363','矽統');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>843</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>843</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('00632R');">00632R元大台灣50反1</a>
+</td>
+<td class="t3n1" nowrap>4,264</td>
+<td class="t3n1" nowrap>3,450</td>
+<td class="t3n1" nowrap>814</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8046','南電');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,349</td>
+<td class="t3n1" nowrap>666</td>
+<td class="t3n1" nowrap>683</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('009816');">009816凱基台灣TOP50</a>
+</td>
+<td class="t3n1" nowrap>652</td>
+<td class="t3n1" nowrap>27</td>
+<td class="t3n1" nowrap>625</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS1229','聯華');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>616</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>616</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS1303','南亞');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>3,105</td>
+<td class="t3n1" nowrap>2,510</td>
+<td class="t3n1" nowrap>595</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8099','大世科');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>591</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>591</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS5475','德宏');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>741</td>
+<td class="t3n1" nowrap>150</td>
+<td class="t3n1" nowrap>591</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS1301','台塑');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>677</td>
+<td class="t3n1" nowrap>186</td>
+<td class="t3n1" nowrap>491</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS5607','遠雄港');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>480</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>480</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3715','定穎投控');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,750</td>
+<td class="t3n1" nowrap>1,309</td>
+<td class="t3n1" nowrap>441</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2312','金寶');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>479</td>
+<td class="t3n1" nowrap>49</td>
+<td class="t3n1" nowrap>430</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3704','合勤控');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>918</td>
+<td class="t3n1" nowrap>488</td>
+<td class="t3n1" nowrap>430</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2610','華航');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>422</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>422</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6150','撼訊');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>509</td>
+<td class="t3n1" nowrap>88</td>
+<td class="t3n1" nowrap>421</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS1802','台玻');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,000</td>
+<td class="t3n1" nowrap>599</td>
+<td class="t3n1" nowrap>401</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6274','台燿');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>4,527</td>
+<td class="t3n1" nowrap>4,127</td>
+<td class="t3n1" nowrap>400</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6285','啟碁');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,203</td>
+<td class="t3n1" nowrap>1,812</td>
+<td class="t3n1" nowrap>391</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2881','富邦金');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>391</td>
+<td class="t3n1" nowrap>13</td>
+<td class="t3n1" nowrap>378</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2313','華通');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>446</td>
+<td class="t3n1" nowrap>71</td>
+<td class="t3n1" nowrap>375</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6245','立端');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,626</td>
+<td class="t3n1" nowrap>1,268</td>
+<td class="t3n1" nowrap>358</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2382','廣達');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>349</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>349</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS9933','中鼎');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>551</td>
+<td class="t3n1" nowrap>203</td>
+<td class="t3n1" nowrap>348</td>
+</tr>
+</table>
+	</TD>
+	<TD width="25%" valign="top">
+<table width="100%" class="t0" cellspacing="1" cellpadding="2" border="0" valign="top">
+<tr><td class="t2" colspan="4">賣超</td></tr>
+<tr>
+<td class="t2" width="25%">券商名稱</td>
+<td class="t2" width="25%">買進金額</td>
+<td class="t2" width="25%">賣出金額</td>
+<td class="t2" width="25%">差額</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3661','世芯-KY');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>12,916</td>
+<td class="t3n1" nowrap>20,295</td>
+<td class="t3n1" nowrap>-7,379</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3529','力旺');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2,828</td>
+<td class="t3n1" nowrap>9,191</td>
+<td class="t3n1" nowrap>-6,363</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('00403A');">00403A主動統一升級50</a>
+</td>
+<td class="t3n1" nowrap>103</td>
+<td class="t3n1" nowrap>6,377</td>
+<td class="t3n1" nowrap>-6,274</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3491','昇達科');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>39</td>
+<td class="t3n1" nowrap>3,398</td>
+<td class="t3n1" nowrap>-3,359</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2379','瑞昱');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>2,908</td>
+<td class="t3n1" nowrap>-2,908</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS1416','廣豐');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>83</td>
+<td class="t3n1" nowrap>2,557</td>
+<td class="t3n1" nowrap>-2,474</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6187','萬潤');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1</td>
+<td class="t3n1" nowrap>2,127</td>
+<td class="t3n1" nowrap>-2,126</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS5289','宜鼎');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>12</td>
+<td class="t3n1" nowrap>1,796</td>
+<td class="t3n1" nowrap>-1,784</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6467','泰合');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,172</td>
+<td class="t3n1" nowrap>2,880</td>
+<td class="t3n1" nowrap>-1,708</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3081','聯亞');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>30</td>
+<td class="t3n1" nowrap>1,525</td>
+<td class="t3n1" nowrap>-1,495</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6526','達發');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>43</td>
+<td class="t3n1" nowrap>1,481</td>
+<td class="t3n1" nowrap>-1,438</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6290','良維');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>10</td>
+<td class="t3n1" nowrap>1,340</td>
+<td class="t3n1" nowrap>-1,330</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2449','京元電子');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>861</td>
+<td class="t3n1" nowrap>2,097</td>
+<td class="t3n1" nowrap>-1,236</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3037','欣興');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>3,367</td>
+<td class="t3n1" nowrap>4,596</td>
+<td class="t3n1" nowrap>-1,229</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8996','高力');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,225</td>
+<td class="t3n1" nowrap>-1,225</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS4749','新應材');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>3</td>
+<td class="t3n1" nowrap>1,220</td>
+<td class="t3n1" nowrap>-1,217</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<a href="javascript:Link2Stk('00929');">00929復華台灣科技優息</a>
+</td>
+<td class="t3n1" nowrap>2</td>
+<td class="t3n1" nowrap>1,151</td>
+<td class="t3n1" nowrap>-1,149</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6541','泰福-KY');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,028</td>
+<td class="t3n1" nowrap>-1,028</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS5864','致和證');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>1,017</td>
+<td class="t3n1" nowrap>-1,017</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2409','友達');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>8,259</td>
+<td class="t3n1" nowrap>9,174</td>
+<td class="t3n1" nowrap>-915</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2303','聯電');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,036</td>
+<td class="t3n1" nowrap>1,825</td>
+<td class="t3n1" nowrap>-789</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3324','雙鴻');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>1,738</td>
+<td class="t3n1" nowrap>2,525</td>
+<td class="t3n1" nowrap>-787</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3685','元創精密');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>66</td>
+<td class="t3n1" nowrap>830</td>
+<td class="t3n1" nowrap>-764</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6221','晉泰');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>753</td>
+<td class="t3n1" nowrap>-753</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2464','盟立');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>167</td>
+<td class="t3n1" nowrap>829</td>
+<td class="t3n1" nowrap>-662</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6173','信昌電');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>167</td>
+<td class="t3n1" nowrap>825</td>
+<td class="t3n1" nowrap>-658</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6140','訊達');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>118</td>
+<td class="t3n1" nowrap>760</td>
+<td class="t3n1" nowrap>-642</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8358','金居');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>4,049</td>
+<td class="t3n1" nowrap>4,677</td>
+<td class="t3n1" nowrap>-628</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS4927','泰鼎-KY');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>44</td>
+<td class="t3n1" nowrap>654</td>
+<td class="t3n1" nowrap>-610</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6919','康霈*');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>75</td>
+<td class="t3n1" nowrap>667</td>
+<td class="t3n1" nowrap>-592</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8050','廣積');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>566</td>
+<td class="t3n1" nowrap>-566</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6005','群益證');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>529</td>
+<td class="t3n1" nowrap>-529</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2317','鴻海');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>13</td>
+<td class="t3n1" nowrap>444</td>
+<td class="t3n1" nowrap>-431</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3030','德律');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>426</td>
+<td class="t3n1" nowrap>-426</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6147','頎邦');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>369</td>
+<td class="t3n1" nowrap>756</td>
+<td class="t3n1" nowrap>-387</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2221','大甲');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>690</td>
+<td class="t3n1" nowrap>1,031</td>
+<td class="t3n1" nowrap>-341</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2882','國泰金');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>10</td>
+<td class="t3n1" nowrap>316</td>
+<td class="t3n1" nowrap>-306</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3455','由田');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>399</td>
+<td class="t3n1" nowrap>681</td>
+<td class="t3n1" nowrap>-282</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3260','威剛');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>538</td>
+<td class="t3n1" nowrap>814</td>
+<td class="t3n1" nowrap>-276</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3450','聯鈞');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>289</td>
+<td class="t3n1" nowrap>561</td>
+<td class="t3n1" nowrap>-272</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS1477','聚陽');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>270</td>
+<td class="t3n1" nowrap>-270</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3701','大眾控');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>59</td>
+<td class="t3n1" nowrap>324</td>
+<td class="t3n1" nowrap>-265</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS8016','矽創');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>256</td>
+<td class="t3n1" nowrap>-256</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2465','麗臺');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>111</td>
+<td class="t3n1" nowrap>359</td>
+<td class="t3n1" nowrap>-248</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2501','國建');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>244</td>
+<td class="t3n1" nowrap>-244</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3706','神達');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>182</td>
+<td class="t3n1" nowrap>416</td>
+<td class="t3n1" nowrap>-234</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS2354','鴻準');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>234</td>
+<td class="t3n1" nowrap>-234</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS3305','昇貿');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>211</td>
+<td class="t3n1" nowrap>-211</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS6239','力成');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>2</td>
+<td class="t3n1" nowrap>206</td>
+<td class="t3n1" nowrap>-204</td>
+</tr>
+<tr>
+<td class="t4t1" nowrap id="oAddCheckbox">
+<SCRIPT LANGUAGE=javascript>
+<!--
+	GenLink2stk('AS7812','稜研科技*-創');
+//-->
+</SCRIPT>
+
+</td>
+<td class="t3n1" nowrap>0</td>
+<td class="t3n1" nowrap>181</td>
+<td class="t3n1" nowrap>-181</td>
+</tr>
+</table>
+	</TD>
+	</tr>
+	</table>
+</td></tr>
+</table>
+<script language="javascript"><!--
+if(typeof(ContentCenterEnd) == 'function'){ 	ContentCenterEnd();
+ } 
+//--></script>
+</td><td valign="top" align="right">
+<script language="javascript" src="/z/js/SR.js"></script>
+</td></tr>
+<tr><td colspan="3" valign="top">
+<script language="javascript" src="/z/js/SD.js"></script>
+</td></tr></table>
+</div>
+</body>
+</html>
