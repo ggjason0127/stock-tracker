@@ -52,7 +52,7 @@
   .dhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
   .dname{font-size:18px;font-weight:600}
   .dprice{font-family:var(--mono);font-size:22px}
-  .chart{position:relative;width:100%;height:330px}
+  .chart{position:relative;width:100%;height:360px}
   .chart svg{width:100%;height:100%;display:block}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-120%);display:none}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:12px}
@@ -396,7 +396,7 @@ function drawChart(view, dp){
   const svg = $("#svg"), box = $("#chart").getBoundingClientRect();
   const W = box.width, H = box.height, P = {l:8, r:66, t:12, b:24};
   const mkt = (DB.stocks[selected]||{}).market;
-  const vs = view.map(b=>b.v), hasV = vs.some(v=>v>0), VH = hasV ? Math.round(H*0.22) : 0, GAP = hasV ? 10 : 0;
+  const vs = view.map(b=>b.v), hasV = vs.some(v=>v>0), VH = hasV ? Math.round(H*0.3) : 0, GAP = hasV ? 10 : 0;
   const PB = H - P.b - VH - GAP;                       // 價格區底部
   const cs = view.map(b=>b.c), min = Math.min(...cs), max = Math.max(...cs), pad = (max-min)*0.08 || max*0.01;
   const y0 = min-pad, y1 = max+pad;
@@ -405,8 +405,8 @@ function drawChart(view, dp){
   const vmax = hasV ? Math.max(...vs.filter(v=>v>0)) : 1;
   const bw = Math.max(1, Math.min(10, (W-P.l-P.r)/Math.max(1,view.length)*0.7));
   const upC = getComputedStyle(document.documentElement).getPropertyValue("--up").trim(), dnC = getComputedStyle(document.documentElement).getPropertyValue("--down").trim();
-  const vbars = !hasV ? "" : view.map((b,i)=>{ if(!(b.v>0)) return ""; const h = b.v/vmax*VH, pc = i ? view[i-1].c : (b.o ?? b.c);
-      return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-P.b-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${b.c>=pc?upC:dnC}" opacity=".55"/>`; }).join("")
+  const vbars = !hasV ? "" : view.map((b,i)=>{ if(!(b.v>0)) return ""; const h = Math.max(1.5, b.v/vmax*VH), pc = i ? view[i-1].c : (b.o ?? b.c);
+      return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-P.b-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${b.c>=pc?upC:dnC}" opacity=".85"/>`; }).join("")
     + `<line x1="${P.l}" x2="${W-P.r}" y1="${H-P.b}" y2="${H-P.b}" stroke="var(--line)"/><text x="${W-P.r+6}" y="${H-P.b-VH+10}" font-size="11" fill="var(--muted)" font-family="var(--mono)">${vol(vmax,mkt)}</text><text x="${P.l}" y="${H-P.b-VH+10}" font-size="10" fill="var(--muted)">成交量</text>`;
   const up = cs[cs.length-1] >= cs[0];
   const col = getComputedStyle(document.documentElement).getPropertyValue(up?"--up":"--down").trim();
@@ -905,7 +905,7 @@ document.querySelectorAll("thead th[data-k]").forEach(th => th.onclick = () => {
 addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
-<script src="live.js?v=20261208b"></script>
-<script src="branch.js?v=20261208b"></script>
+<script src="live.js?v=20261208c"></script>
+<script src="branch.js?v=20261208c"></script>
 </body>
 </html>

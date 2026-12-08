@@ -399,7 +399,7 @@
     const ch = svChart, intraday = ch.r === "1d" && !ch.daily, gmt = (ch.meta && ch.meta.gmt) || 0;
     const box = boxEl.getBoundingClientRect(), Wd = box.width, H = box.height, P = { l: 8, r: 66, t: 12, b: 24 };
     const cs = ch.c, n = cs.length, prev = ch.meta && ch.meta.prev;
-    const vs = ch.v || [], hasV = vs.some(v => v > 0), VH = hasV ? Math.round(H * 0.22) : 0, PB = H - P.b - VH - (hasV ? 10 : 0);
+    const vs = ch.v || [], hasV = vs.some(v => v > 0), VH = hasV ? Math.round(H * 0.3) : 0, PB = H - P.b - VH - (hasV ? 10 : 0);
     let lo = Math.min(...cs), hi = Math.max(...cs);
     if (intraday && prev) { lo = Math.min(lo, prev); hi = Math.max(hi, prev); }
     const pad = (hi - lo) * 0.08 || hi * 0.01 || 1, y0 = lo - pad, y1 = hi + pad;
@@ -411,8 +411,8 @@
     const vmax = hasV ? Math.max(...vs.filter(v => v > 0)) : 1;
     const bw = Math.max(1, Math.min(10, (Wd - P.l - P.r) / Math.max(1, n) * 0.7));
     const cssv = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
-    const vbars = !hasV ? "" : vs.map((v, i) => { if (!(v > 0)) return ""; const h = v / vmax * VH, pc = i ? cs[i - 1] : (intraday && prev ? prev : cs[i]);
-        return `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(H - P.b - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${cs[i] >= pc ? cssv("--up") : cssv("--down")}" opacity=".55"/>`; }).join("")
+    const vbars = !hasV ? "" : vs.map((v, i) => { if (!(v > 0)) return ""; const h = Math.max(1.5, v / vmax * VH), pc = i ? cs[i - 1] : (intraday && prev ? prev : cs[i]);
+        return `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(H - P.b - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${cs[i] >= pc ? cssv("--up") : cssv("--down")}" opacity=".85"/>`; }).join("")
       + `<line x1="${P.l}" x2="${Wd - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)"/><text x="${Wd - P.r + 6}" y="${H - P.b - VH + 10}" font-size="11" fill="var(--muted)" font-family="var(--mono)">${vfmt(vmax)}</text><text x="${P.l}" y="${H - P.b - VH + 10}" font-size="10" fill="var(--muted)">成交量</text>`;
     const base = intraday && prev ? prev : cs[0];
     const up = cs[n - 1] >= base;
