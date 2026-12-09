@@ -90,8 +90,11 @@
       }).join("") + `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)"/>`
         + `<text x="${W - P.r + 6}" y="${H - P.b - VH + 10}" font-size="11" fill="var(--muted)" font-family="var(--mono)">${vfmt(vmax)}</text><text x="${P.l}" y="${H - P.b - VH + 10}" font-size="10" fill="var(--muted)">成交量</text>`;
     }
+    let lastX = -1e9;
     const ticks = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i)
-      .map(i => `<text x="${X(i)}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${bars[i].lab}</text>`).join("");
+      .filter(i => { const ok = X(i) - lastX > 70; if (ok) lastX = X(i); return ok; })
+      .map(i => { const x = X(i), anc = x < P.l + 40 ? "start" : x > W - P.r - 40 ? "end" : "middle";
+        return `<text x="${x}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${anc}">${bars[i].lab}</text>`; }).join("");
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = `${grid}${base}${vol}${price}${maSvg}${legend}${ticks}

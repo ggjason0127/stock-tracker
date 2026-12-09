@@ -371,9 +371,18 @@
     if (msg) msg.textContent = "";
     if (W()) {
       try {
-        const j = await api(`/chart?s=${encodeURIComponent(c.ysym)}&r=${r}`);
+        let j = await api(`/chart?s=${encodeURIComponent(c.ysym)}&r=${r}`);
         if (cur !== c || svRange !== r) return;
+        let note = "";
+        // 還沒開盤（或剛換日）時 1 日資料幾乎是空的 → 改顯示最近一個完整交易日
+        if (r === "1d" && (!j.c || j.c.length < 5) && !isOpen(c.live)) {
+          const k = await api(`/chart?s=${encodeURIComponent(c.ysym)}&r=5d&i=5m`);
+          if (cur !== c || svRange !== r) return;
+          const d = lastSession(k, c.live);
+          if (d) { j = d; note = `尚未開盤，顯示前一交易日（${d.day}）的走勢`; }
+        }
         svChart = j; last.svChart = Date.now();
+        if (msg) msg.textContent = note;
         drawSv();
         return;
       } catch (e) {
@@ -394,6 +403,23 @@
       if (msg && !W()) msg.innerHTML = "走勢圖需要設定即時中繼站（見下方設定）。";
     }
   }
+  // 從 5 日資料中取出最後一個有足夠筆數的交易日，組成 1 日圖
+  function lastSession(k, mkt) {
+    if (!k || !k.t || !k.t.length) return null;
+    const gmt = (k.meta && k.meta.gmt) || 0, key = t => new Date(t + gmt * 1000).toISOString().slice(0, 10);
+    const days = {};
+    k.t.forEach((t, i) => { const d = key(t); (days[d] = days[d] || []).push(i); });
+    const d = Object.keys(days).sort().reverse().find(x => days[x].length >= 5);
+    if (!d) return null;
+    const idx = days[d], pick = a => (a ? idx.map(i => a[i]) : null);
+    const [y, m, dd] = d.split("-").map(Number);
+    const at = (h, mi) => Date.UTC(y, m - 1, dd, h, mi) - gmt * 1000;
+    const tp = mkt === "TW" ? [at(9, 0), at(13, 30)] : [at(9, 30), at(16, 0)];
+    const prevIdx = idx[0] - 1;
+    const prev = prevIdx >= 0 ? k.c[prevIdx] : (k.meta && k.meta.prev);
+    return { s: k.s, r: "1d", i: k.i, day: d, meta: { ...k.meta, prev, tp }, t: pick(k.t), o: pick(k.o), h: pick(k.h), l: pick(k.l), c: pick(k.c), v: pick(k.v) };
+  }
+
   function drawSv() {
     const svg = $("#svSvg"), boxEl = $("#svChartBox");
     if (!svg || !boxEl || !svChart || !svChart.c || !svChart.c.length) { if (svg) svg.innerHTML = ""; return; }
