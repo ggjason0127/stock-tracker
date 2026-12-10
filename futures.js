@@ -118,7 +118,12 @@
     clearInterval(timer); timer = null;
     if (v !== "fut") return;
     paint(); pull();
-    timer = setInterval(() => { if (!document.hidden) pull(); }, 5000);
+    let n = 0;
+    timer = setInterval(() => {
+      // 中繼站網址（config.json）可能比使用者點分頁晚載入：載到後立刻重畫
+      if (!st.at && window.LIVE && LIVE.worker()) { paint(); pull(); return; }
+      if (++n % 5 === 0 && !document.hidden) pull();
+    }, 1000);
   }
   window.FUT = { onView };
 })();
