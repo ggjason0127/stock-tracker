@@ -260,6 +260,7 @@
         <div class="chart" id="svChartBox" style="margin-top:8px"><svg id="svSvg"></svg><div class="tip" id="svTip"></div></div>
         <div id="svChartMsg" class="note"></div>
         <div class="stats" id="svStats"></div>
+        <div id="svSfut" class="sf-wrap"></div>
       </div>
       ${c.mkt === "IDX" ? "" : `<div class="card pad" id="svFin">
         <h3>財務報表 <small id="svFinSrc"></small></h3>
@@ -294,6 +295,7 @@
     const all = $("#svAll"); if (all) all.onchange = () => { finState.all = all.checked; renderFin(); };
     bindSetup();
     paintQuote();
+    if (isTW && window.SFUT) SFUT.mount($("#svSfut"), c.code, () => (QT[c.code] && QT[c.code].price) || (MKTMAP[c.code] && MKTMAP[c.code].c) || (DB.stocks[c.code] && (DB.stocks[c.code].history || []).at(-1)?.c) || null);
   }
 
   function fallbackQuote() {

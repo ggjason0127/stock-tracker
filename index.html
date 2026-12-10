@@ -160,6 +160,10 @@
   .fut-tbl td,.fut-tbl th{padding:7px 8px;font-size:13px;white-space:nowrap}
   .fut-tbl td:first-child,.fut-tbl th:first-child{text-align:left}
   .fut-sub{font-size:11px;color:var(--muted)}
+  .sf-wrap{margin:10px 0}
+  .sf-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .sf-btn{padding:4px 12px;font-size:13px;border-radius:999px}
+  .sf-btn.on{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -205,6 +209,7 @@
     <div class="dprice" id="dprice"></div>
     <div class="chart" id="chart"><svg id="svg"></svg><div class="tip" id="tip"></div></div>
     <div class="stats" id="stats"></div>
+    <div id="dSfut" class="sf-wrap"></div>
     <div class="hist"><table>
       <thead><tr><th>日期</th><th>開</th><th>高</th><th>低</th><th>收</th><th>漲跌</th><th class="hide-sm">成交量</th></tr></thead>
       <tbody id="hrows"></tbody>
@@ -392,6 +397,7 @@ function renderDetail(){
   $("#dprice").innerHTML = `${fmt(last.c,dp)} <span class="${cls(last.chg)}" style="font-size:15px">${last.chg==null?"":sign(last.chg)+fmt(last.chg,dp)} ${pc==null?"":"("+sign(pc)+fmt(pc,2)+"%)"}</span> <span class="stale" style="font-size:12px">${last.d}</span>`;
   if(!(window.CMP && CMP.render(view))) drawChart(view, dp);
   $("#cmode").style.display = window.CMP && CMP.active() ? "none" : "";
+  if(window.SFUT) s.market==="TW" ? SFUT.mount($("#dSfut"), selected, () => (DB.stocks[selected]?.history||[]).at(-1)?.c) : ($("#dSfut").innerHTML = "");
 
   const cs = view.map(b=>b.c), hi = Math.max(...view.map(b=>b.h??b.c)), lo = Math.min(...view.map(b=>b.l??b.c));
   const first = view[0].c, ret = (last.c/first-1)*100;
@@ -899,9 +905,10 @@ addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
 <script src="chart.js?v=20261210a"></script>
-<script src="live.js?v=20261210d"></script>
+<script src="live.js?v=20261210e"></script>
 <script src="branch.js?v=20261210c"></script>
 <script src="compare.js?v=20261210a"></script>
 <script src="futures.js?v=20261210c"></script>
+<script src="stockfut.js?v=20261210a"></script>
 </body>
 </html>
