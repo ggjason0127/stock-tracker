@@ -19,9 +19,13 @@
     try { w = localStorage.getItem("workerUrl") || ""; } catch (e) {}
     return (w || CFG.worker || "").trim().replace(/\/+$/, "");
   };
-  async function loadCfg() {
-    try { const r = await fetch("config.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) Object.assign(CFG, await r.json()); } catch (e) {}
+  let CFGP = null;
+  function loadCfg() {   // 開頁就先讀中繼站設定，不必等 2MB 的股價資料（期貨、比較等功能會先用到）
+    if (!CFGP) CFGP = fetch("config.json?t=" + Date.now(), { cache: "no-store" })
+      .then(r => (r.ok ? r.json() : {})).then(j => Object.assign(CFG, j)).catch(() => {});
+    return CFGP;
   }
+  loadCfg();
   async function api(path) {
     const w = W();
     if (!w) throw new Error("NO_WORKER");
