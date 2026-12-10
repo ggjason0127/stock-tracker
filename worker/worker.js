@@ -7,6 +7,7 @@
  *   /us/quote?s=AAPL,MSFT         美股即時報價（Yahoo）
  *   /chart?s=2330.TW&r=1d&i=1m    走勢圖（Yahoo）
  *   /fin?s=2330&m=TW              財報：台股優先 FinMind，失敗改用 Yahoo；美股 Yahoo
+ *   /fut?c=TXF,MXF&m=auto         台灣期貨即時（期交所行情資訊網；m=0 日盤、1 夜盤、auto 依時間）
  *
  * 選用設定（Cloudflare → Worker → Settings → Variables and Secrets）：
  *   FINMIND_TOKEN   FinMind 的 API token（台股多季財報，沒有也能用但次數較少）
@@ -41,6 +42,8 @@ export default {
           ttl = r === "1d" ? 30 : r === "5d" ? 120 : 1800;
           run = () => chart(p.get("s") || "", r, p.get("i") || ""); break;
         }
+        case "/fut":
+          ttl = 4; run = () => taifex(p.get("c") || "TXF", p.get("m") || "auto"); break;
         case "/fin":
           ttl = 6 * 3600; run = () => fin(p.get("s") || "", (p.get("m") || "").toUpperCase(), p.get("x") || "", env); break;
         default:
@@ -225,6 +228,40 @@ async function chart(s, r, i) {
       tp: m.currentTradingPeriod && m.currentTradingPeriod.regular ? [m.currentTradingPeriod.regular.start * 1000, m.currentTradingPeriod.regular.end * 1000] : null },
     t: t.filter((_, k) => keep[k]).map(x => x * 1000), o: pick(q.open), h: pick(q.high), l: pick(q.low), c: pick(q.close), v: pick(q.volume),
   };
+}
+
+/* ---------------- 台灣期貨（期交所 MIS） ---------------- */
+// 台北時間 08:30～14:59 看日盤，其餘看夜盤（15:00～隔日 05:00；週末顯示最後一盤）
+function taifexSession() {
+  const d = new Date(Date.now() + 8 * 3600e3), hm = d.getUTCHours() * 100 + d.getUTCMinutes();
+  return hm >= 830 && hm < 1500 ? "0" : "1";
+}
+export function shapeTaifex(it) {
+  const id = it.SymbolID || "";
+  return {
+    id, name: it.DispCName || id, en: it.DispEName || "", spot: /-[SP]$/.test(id),
+    price: num(it.CLastPrice), ref: num(it.CRefPrice), chg: num(it.CDiff), pct: num(it.CDiffRate),
+    open: num(it.COpenPrice), high: num(it.CHighPrice), low: num(it.CLowPrice), vol: num(it.CTotalVolume),
+    bid: num(it.CBidPrice1), ask: num(it.CAskPrice1), oi: num(it.OpenInterest),
+    date: it.CDate || "", time: it.CTime || "",
+  };
+}
+async function taifex(c, m) {
+  const cids = c.split(",").map(x => x.trim().toUpperCase()).filter(Boolean);
+  if (!cids.length || cids.length > 12 || !cids.every(x => /^[A-Z0-9]{2,4}$/.test(x))) throw new Error("bad contract ids");
+  const mt = m === "0" || m === "1" ? m : taifexSession();
+  const out = await Promise.all(cids.map(async cid => {
+    const body = { MarketType: mt, SymbolType: "F", KindID: "1", CID: cid, ExpireMonth: "", RowSize: "全部", PageNo: "", SortColumn: "", AscDesc: "A" };
+    try {
+      const js = await getJSON("https://mis.taifex.com.tw/futures/api/getQuoteList", {
+        method: "POST", body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json", "Origin": "https://mis.taifex.com.tw", "Referer": "https://mis.taifex.com.tw/futures/" },
+      });
+      const list = (js.RtData && js.RtData.QuoteList) || [];
+      return { cid, rows: list.map(shapeTaifex) };
+    } catch (e) { return { cid, error: String(e.message || e), rows: [] }; }
+  }));
+  return { src: "TAIFEX", session: mt === "0" ? "day" : "night", at: Date.now(), list: out };
 }
 
 /* ---------------- 財報 ---------------- */

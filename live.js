@@ -666,5 +666,5 @@
     const sl = $("#setupLink"); if (sl) sl.onclick = e => { e.preventDefault(); switchView("stock"); const s = $("#svSetup"); if (s) s.scrollIntoView({ behavior: "smooth" }); };
   }
 
-  window.LIVE = { init, onView, applyTable, openStock, isOpen };
+  window.LIVE = { init, onView, applyTable, openStock, isOpen, worker: W, api, loadSym };
 })();

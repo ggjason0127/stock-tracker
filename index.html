@@ -147,6 +147,19 @@
     .card > table td:first-child{white-space:normal}
     .card > table .stale{display:block;margin:2px 0 0}
   }
+  .cmp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px}
+  .cmp-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 9px;font-size:13px}
+  .cmp-chip i{width:10px;height:10px;border-radius:2px;background:var(--c)}
+  .cmp-chip button{border:0;background:none;padding:0 5px;font-size:15px;line-height:1;color:var(--muted)}
+  .cmp-add{position:relative}
+  .cmp-add input{width:150px;padding:4px 9px;font-size:13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink)}
+  .cmp-sug{display:none;position:absolute;z-index:20;top:110%;left:0;min-width:240px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  .cmp-sug div{padding:6px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .cmp-sug div:hover{background:var(--hover)}
+  .cmp-clr{padding:3px 10px;font-size:12px}
+  .fut-tbl td,.fut-tbl th{padding:7px 8px;font-size:13px;white-space:nowrap}
+  .fut-tbl td:first-child,.fut-tbl th:first-child{text-align:left}
+  .fut-sub{font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -165,7 +178,7 @@
   </header>
   <div id="banner"></div>
   <div class="search"><span class="ico">🔍</span><input id="q" type="search" placeholder="搜尋台股、美股代號或名稱（2330、台積、NVDA）" autocomplete="off" enterkeyhint="search"><div class="qres" id="qres"></div></div>
-  <nav class="tabs"><button data-v="prices" class="on">自選股</button><button data-v="stock">個股</button><button data-v="market">全市場</button><button data-v="branch">分點</button><button data-v="model">估值模型</button><button data-v="report">月報</button><button data-v="beta">組合 Beta</button></nav>
+  <nav class="tabs"><button data-v="prices" class="on">自選股</button><button data-v="stock">個股</button><button data-v="market">全市場</button><button data-v="branch">分點</button><button data-v="fut">期貨</button><button data-v="model">估值模型</button><button data-v="report">月報</button><button data-v="beta">組合 Beta</button></nav>
 
   <section id="vPrices">
   <div class="card">
@@ -215,6 +228,7 @@
   <section id="vBranch" style="display:none"><div id="brBody"></div></section>
   <section id="vReport" style="display:none"><div id="rBody"></div></section>
   <section id="vBeta" style="display:none"><div id="bBody"></div></section>
+  <section id="vFut" style="display:none"><div id="fBody"></div></section>
 
   <div class="modal" id="modal"><div class="box">
     <b>匯出估值設定</b>
@@ -376,7 +390,8 @@ function renderDetail(){
   $("#dcode").textContent = s.code + " · " + (s.exchange||s.market);
   const pc = last.chg!=null && last.c-last.chg ? last.chg/(last.c-last.chg)*100 : null;
   $("#dprice").innerHTML = `${fmt(last.c,dp)} <span class="${cls(last.chg)}" style="font-size:15px">${last.chg==null?"":sign(last.chg)+fmt(last.chg,dp)} ${pc==null?"":"("+sign(pc)+fmt(pc,2)+"%)"}</span> <span class="stale" style="font-size:12px">${last.d}</span>`;
-  drawChart(view, dp);
+  if(!(window.CMP && CMP.render(view))) drawChart(view, dp);
+  $("#cmode").style.display = window.CMP && CMP.active() ? "none" : "";
 
   const cs = view.map(b=>b.c), hi = Math.max(...view.map(b=>b.h??b.c)), lo = Math.min(...view.map(b=>b.l??b.c));
   const first = view[0].c, ret = (last.c/first-1)*100;
@@ -530,9 +545,11 @@ function switchView(v){
   $("#vStock").style.display = v==="stock" ? "" : "none";
   $("#vMarket").style.display = v==="market" ? "" : "none";
   $("#vBranch").style.display = v==="branch" ? "" : "none";
-  $("#grp").style.display = $("#date").style.display = (v==="stock"||v==="market"||v==="branch") ? "none" : "";
+  $("#vFut").style.display = v==="fut" ? "" : "none";
+  $("#grp").style.display = $("#date").style.display = (v==="stock"||v==="market"||v==="branch"||v==="fut") ? "none" : "";
   if(window.LIVE) LIVE.onView(v);
   if(v==="branch" && window.BRANCH) BRANCH.render();
+  if(window.FUT) FUT.onView(v);
   $("#copy").style.display = $("#csv").style.display = v==="prices" ? "" : "none";
   if(!DB){ // 資料還在下載（prices.json 約 2MB），先顯示載入中，load() 完成後會自動重畫
     const wait = '<div class="card pad note">資料載入中…</div>';
@@ -882,7 +899,9 @@ addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
 <script src="chart.js?v=20261210a"></script>
-<script src="live.js?v=20261210b"></script>
+<script src="live.js?v=20261210c"></script>
 <script src="branch.js?v=20261210c"></script>
+<script src="compare.js?v=20261210a"></script>
+<script src="futures.js?v=20261210a"></script>
 </body>
 </html>
