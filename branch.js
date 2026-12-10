@@ -98,7 +98,7 @@
   }
 
   async function render() {
-    const box = $("#bBody");
+    const box = $("#brBody");
     box.innerHTML = `<div class="card pad note">載入分點資料…</div>`;
     await Promise.all([loadCfg(), loadMk()]);
     if (!CFG.length) { box.innerHTML = `<div class="card pad note">還沒有設定要追蹤的分點（branches.json）。</div>`; return; }
@@ -144,7 +144,7 @@
     document.querySelectorAll("#bUnit button").forEach(b => b.onclick = () => { st.unit = b.dataset.u; render(); });
     const dt = $("#bDate"); if (dt) dt.onchange = () => { st.date = dt.value; render(); };
     const n = $("#bN"); if (n) n.onchange = () => { st.n = +n.value; render(); };
-    document.querySelectorAll("#bBody tr[data-k]").forEach(tr => tr.onclick = () => {
+    document.querySelectorAll("#brBody tr[data-k]").forEach(tr => tr.onclick = () => {
       st.pick = tr.dataset.k;
       $("#bHistBox").innerHTML = history(d, st.pick);
       bindHist(d);

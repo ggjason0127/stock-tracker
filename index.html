@@ -212,7 +212,7 @@
 
   <section id="vStock" style="display:none"><div id="sBody"><div class="card pad note">在上方搜尋框輸入代號或名稱，就能看任何台股、美股的即時股價、走勢圖與財報。</div></div></section>
   <section id="vMarket" style="display:none"><div id="kBody"></div></section>
-  <section id="vBranch" style="display:none"><div id="bBody"></div></section>
+  <section id="vBranch" style="display:none"><div id="brBody"></div></section>
   <section id="vReport" style="display:none"><div id="rBody"></div></section>
   <section id="vBeta" style="display:none"><div id="bBody"></div></section>
 
@@ -259,6 +259,7 @@ async function load(){
   const first = stocks()[0]; if(first) selected = first.code;
   render();
   buildModelSelect();
+  if(view==="model"||view==="report"||view==="beta") switchView(view);
   const h = decodeURIComponent(location.hash.slice(1));
   if(h.startsWith("m-") && DB.stocks[h.slice(2)]) openModel(h.slice(2));
   if(window.LIVE) LIVE.init(h);
@@ -533,6 +534,13 @@ function switchView(v){
   if(window.LIVE) LIVE.onView(v);
   if(v==="branch" && window.BRANCH) BRANCH.render();
   $("#copy").style.display = $("#csv").style.display = v==="prices" ? "" : "none";
+  if(!DB){ // 資料還在下載（prices.json 約 2MB），先顯示載入中，load() 完成後會自動重畫
+    const wait = '<div class="card pad note">資料載入中…</div>';
+    if(v==="model") $("#mBody").innerHTML = wait;
+    if(v==="report") $("#rBody") && ($("#rBody").innerHTML = wait);
+    if(v==="beta") $("#bBody").innerHTML = wait;
+    return;
+  }
   if(v==="model"){ if(!mCode) buildModelSelect(); renderModel(); }
   if(v==="report") renderReport();
   if(v==="beta") renderBeta();
@@ -875,6 +883,6 @@ load();
 </script>
 <script src="chart.js?v=20261210a"></script>
 <script src="live.js?v=20261210b"></script>
-<script src="branch.js?v=20261209a"></script>
+<script src="branch.js?v=20261210c"></script>
 </body>
 </html>
