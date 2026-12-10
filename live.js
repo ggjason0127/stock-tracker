@@ -371,7 +371,7 @@
     if (msg) msg.textContent = "";
     if (W()) {
       try {
-        let j = await api(`/chart?s=${encodeURIComponent(c.ysym)}&r=${r}`);
+        let j = await api(`/chart?s=${encodeURIComponent(c.ysym)}&r=${r}${r === "1d" ? "&i=5m" : r === "5d" ? "&i=30m" : ""}`);  // 1日用 5 分 K、5日用 30 分 K，K 棒才看得清楚
         if (cur !== c || svRange !== r) return;
         let note = "";
         // 還沒開盤（或剛換日）時 1 日資料幾乎是空的 → 改顯示最近一個完整交易日
