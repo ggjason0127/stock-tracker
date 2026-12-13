@@ -69,6 +69,26 @@
       price = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`
         + `<path d="${line}L${X(n - 1)},${PB}L${X(0)},${PB}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="1.7" stroke-linejoin="round"/>`;
     }
+    // 跳空缺口（灰底）：今日最低 > 昨日最高（向上）或今日最高 < 昨日最低（向下）
+    // 灰底從缺口前一根畫到被完全回補的那根；尚未回補的延伸到最右邊、顏色較深
+    let gaps = "";
+    if (opt.gaps !== false && !bars.some(b => b.x != null)) {
+      const H_ = b => b.h ?? b.c, L_ = b => b.l ?? b.c;
+      for (let i = 1; i < n; i++) {
+        const a = bars[i - 1], b = bars[i];
+        let gLo = null, gHi = null, dir = 0;
+        if (L_(b) > H_(a)) { gLo = H_(a); gHi = L_(b); dir = 1; }
+        else if (H_(b) < L_(a)) { gLo = H_(b); gHi = L_(a); dir = -1; }
+        if (!dir) continue;
+        let end = n - 1, filled = false;
+        for (let j = i + 1; j < n; j++) {
+          if ((dir > 0 && L_(bars[j]) <= gLo) || (dir < 0 && H_(bars[j]) >= gHi)) { end = j; filled = true; break; }
+        }
+        const x0 = X(i - 1) - bw / 2, x1 = filled ? X(end) + bw / 2 : W - P.r;
+        const yT = Y(gHi), yB = Y(gLo);
+        gaps += `<rect x="${x0.toFixed(1)}" y="${yT.toFixed(1)}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${Math.max(1, yB - yT).toFixed(1)}" fill="#8a8f98" opacity="${filled ? 0.22 : 0.4}"><title>${dir > 0 ? "向上" : "向下"}跳空 ${f(gLo, dp)}～${f(gHi, dp)}（${bars[i].lab}）${filled ? "，已於 " + bars[end].lab + " 回補" : "，尚未回補"}</title></rect>`;
+      }
+    }
     // 均線
     const maSvg = mas.map((m, j) => {
       let d = "", pen = false;
@@ -97,7 +117,7 @@
         return `<text x="${x}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${anc}">${bars[i].lab}</text>`; }).join("");
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = `${grid}${base}${vol}${price}${maSvg}${legend}${ticks}
+    svg.innerHTML = `${grid}${base}${gaps}${vol}${price}${maSvg}${legend}${ticks}
       <line class="kx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>
       <line class="ky" x1="${P.l}" x2="${W - P.r}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>`;
     const cx = svg.querySelector(".kx"), cy = svg.querySelector(".ky");
