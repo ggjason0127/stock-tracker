@@ -161,6 +161,8 @@
   .fut-tbl td:first-child,.fut-tbl th:first-child{text-align:left}
   .fut-sub{font-size:11px;color:var(--muted)}
   .sf-wrap{margin:10px 0}
+  .lim{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;color:#fff;vertical-align:middle;line-height:1.5;font-family:var(--sans,inherit)}
+  .lim-up{background:var(--up)} .lim-dn{background:var(--down)}
   .sf-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
   .sf-btn{padding:4px 12px;font-size:13px;border-radius:999px}
   .sf-btn.on{background:var(--ink);color:var(--bg)}
@@ -376,7 +378,7 @@ function rowHtml(s){
     const dp = dpOf(s);
     return `<tr data-c="${s.code}" class="${s.code===selected?"sel":""}">
       <td><span class="code">${s.code}</span>${s.name||""}<span class="tag">${s.exchange||s.market}</span>${!s.exact?`<span class="stale">⚠ ${s.bar.d} 收盤（非統一日）</span>`:""}</td>
-      <td class="num c-px">${fmt(s.c,dp)}</td>
+      <td class="num c-px">${fmt(s.c,dp)}${s.market==="TW" && s.chg!=null ? TWLIM.badge(TWLIM.state(s.c, s.c-s.chg, s.code)) : ""}</td>
       <td class="num hide-sm c-chg ${cls(s.chg)}">${s.chg==null?"—":sign(s.chg)+fmt(s.chg,dp)}</td>
       <td class="num c-pct ${cls(s.chg)}">${s.pct==null?"—":sign(s.pct)+fmt(s.pct,2)+"%"}</td>
       <td class="num hide-sm c-v">${vol(s.v,s.market)}</td></tr>`;
@@ -394,7 +396,7 @@ function renderDetail(){
   $("#dname").textContent = s.name || s.code;
   $("#dcode").textContent = s.code + " · " + (s.exchange||s.market);
   const pc = last.chg!=null && last.c-last.chg ? last.chg/(last.c-last.chg)*100 : null;
-  $("#dprice").innerHTML = `${fmt(last.c,dp)} <span class="${cls(last.chg)}" style="font-size:15px">${last.chg==null?"":sign(last.chg)+fmt(last.chg,dp)} ${pc==null?"":"("+sign(pc)+fmt(pc,2)+"%)"}</span> <span class="stale" style="font-size:12px">${last.d}</span>`;
+  $("#dprice").innerHTML = `${fmt(last.c,dp)} <span class="${cls(last.chg)}" style="font-size:15px">${last.chg==null?"":sign(last.chg)+fmt(last.chg,dp)} ${pc==null?"":"("+sign(pc)+fmt(pc,2)+"%)"}</span> ${s.market==="TW" && last.chg!=null ? TWLIM.badge(TWLIM.state(last.c, last.c-last.chg, s.code)) : ""} <span class="stale" style="font-size:12px">${last.d}</span>`;
   if(!(window.CMP && CMP.render(view))) drawChart(view, dp);
   $("#cmode").style.display = window.CMP && CMP.active() ? "none" : "";
   if(window.SFUT) s.market==="TW" ? SFUT.mount($("#dSfut"), selected, () => (DB.stocks[selected]?.history||[]).at(-1)?.c) : ($("#dSfut").innerHTML = "");
@@ -420,7 +422,7 @@ function drawChart(view, dp){
   const closes = h.map(b=>b.c);
   const ma = [5,20,60].map(n=>({n, vals: KCHART.maSeries(closes,n).slice(off)}));
   KCHART.draw($("#svg"), $("#tip"), $("#chart"), view.map(b=>({lab:b.d, o:b.o, h:b.h, l:b.l, c:b.c, v:b.v})),
-    {dp, vfmt: v=>vol(v,mkt), ma, gid:"g1"});
+    {dp, vfmt: v=>vol(v,mkt), ma, gid:"g1", twLimit: mkt==="TW", code: selected});
   document.querySelectorAll("#cmode button").forEach(b=>{
     b.classList.toggle("on", b.dataset.m===KCHART.getMode());
     b.onclick = () => { localStorage.setItem("chartMode", b.dataset.m); drawChart(view, dp); };
@@ -904,8 +906,8 @@ document.querySelectorAll("thead th[data-k]").forEach(th => th.onclick = () => {
 addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
-<script src="chart.js?v=20261213a"></script>
-<script src="live.js?v=20261214a"></script>
+<script src="chart.js?v=20261214b"></script>
+<script src="live.js?v=20261214b"></script>
 <script src="branch.js?v=20261210c"></script>
 <script src="compare.js?v=20261210a"></script>
 <script src="futures.js?v=20261210c"></script>

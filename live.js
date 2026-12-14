@@ -131,7 +131,7 @@
       const px = tr.querySelector(".c-px"), ch = tr.querySelector(".c-chg"), pc = tr.querySelector(".c-pct"), v = tr.querySelector(".c-v");
       if (!px) return;
       const old = parseFloat((px.textContent || "").replace(/[^\d.\-]/g, ""));
-      px.innerHTML = `<span class="live-dot" title="即時 ${tstr(q.t)}"></span>${fmt(q.price, 2)}`;
+      px.innerHTML = `<span class="live-dot" title="即時 ${tstr(q.t)}"></span>${fmt(q.price, 2)}${q.src === "TW" && window.TWLIM ? TWLIM.badge(TWLIM.state(q.price, q.prev, code, q.up, q.dn)) : ""}`;
       const c = cls(q.chg);
       if (ch) { ch.className = `num hide-sm c-chg ${c}`; ch.textContent = q.chg == null ? "—" : sign(q.chg) + fmt(q.chg, 2); }
       if (pc) { pc.className = `num c-pct ${c}`; pc.textContent = q.pct == null ? "—" : sign(q.pct) + fmt(q.pct, 2) + "%"; }
@@ -317,7 +317,8 @@
     const c = cur, q = QT[c.code] || fallbackQuote(), m = MKTMAP[c.code] || {};
     if (!q || q.price == null) { $("#svPx").textContent = "—"; $("#svMeta").innerHTML = W() ? "讀取報價中…" : "尚未設定即時中繼站，且盤後資料沒有這檔。"; paintStats(null); return; }
     $("#svPx").textContent = fmt(q.price, 2);
-    $("#svChg").innerHTML = `<span class="${cls(q.chg)}">${q.chg == null ? "" : sign(q.chg) + fmt(q.chg, 2)} ${q.pct == null ? "" : "(" + sign(q.pct) + fmt(q.pct, 2) + "%)"}</span>`;
+    const limSt = c.mkt === "TW" && window.TWLIM ? TWLIM.state(q.price, q.prev != null ? q.prev : q.chg != null ? q.price - q.chg : null, c.code, q.up, q.dn) : 0;
+    $("#svChg").innerHTML = `<span class="${cls(q.chg)}">${q.chg == null ? "" : sign(q.chg) + fmt(q.chg, 2)} ${q.pct == null ? "" : "(" + sign(q.pct) + fmt(q.pct, 2) + "%)"}</span>${limSt ? TWLIM.badge(limSt) : ""}`;
     let meta;
     if (q.src === "EOD") meta = `<span class="live-dot off"></span>盤後收盤 ${esc(q.eod || "")}${W() ? "" : "（設定中繼站後可看即時）"}`;
     else {
@@ -444,7 +445,7 @@
     }));
     const daily = !(intraday || ch.r === "5d");
     const ma = daily ? [5, 20, 60].map(n => ({ n, vals: KCHART.maSeries(ch.c, n) })).filter(m => ch.c.length >= m.n) : [];
-    KCHART.draw(svg, $("#svTip"), boxEl, bars, { dp: 2, vfmt, prev: intraday ? ch.meta && ch.meta.prev : null, ma, gid: "g2" });
+    KCHART.draw(svg, $("#svTip"), boxEl, bars, { dp: 2, vfmt, prev: intraday ? ch.meta && ch.meta.prev : null, ma, gid: "g2", twLimit: isTW && daily, code: cur && cur.code });
   }
 
   /* ---------- 財報 ---------- */
@@ -624,8 +625,10 @@
     $("#mkRows").innerHTML = page.map(r => {
       const q = mk.live ? QT[r.code] : null;
       const px = q && q.price != null ? q.price : r.c, pct = q && q.pct != null ? q.pct : r.pct;
+      const prev = q && q.prev != null ? q.prev : r.chg != null ? r.c - r.chg : null;
+      const lim = window.TWLIM ? TWLIM.badge(TWLIM.state(px, prev, r.code, q && q.up, q && q.dn)) : "";
       return `<tr data-c="${esc(r.code)}"><td><span class="code">${esc(r.code)}</span>${esc(r.name)}${DB && DB.stocks[r.code] ? '<span class="tag">自選</span>' : ""}</td>
-        <td class="num">${q ? '<span class="live-dot"></span>' : ""}${fmt(px, 2)}</td><td class="num ${cls(pct)}">${pct == null ? "—" : sign(pct) + fmt(pct, 2) + "%"}</td>
+        <td class="num">${q ? '<span class="live-dot"></span>' : ""}${fmt(px, 2)}${lim}</td><td class="num ${cls(pct)}">${pct == null ? "—" : sign(pct) + fmt(pct, 2) + "%"}</td>
         <td class="num hide-sm">${r.val == null ? "—" : fmt(r.val / 1e8, 2)}</td><td class="num hide-sm">${r.pe ? fmt(r.pe, 1) : "—"}</td><td class="num hide-sm">${r.dy ? fmt(r.dy, 2) + "%" : "—"}</td></tr>`;
     }).join("") || `<tr><td colspan="6" class="flat" style="text-align:center">沒有符合的股票</td></tr>`;
     document.querySelectorAll("#mkRows tr[data-c]").forEach(tr => tr.onclick = () => openStock(tr.dataset.c));

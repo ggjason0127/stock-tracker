@@ -89,6 +89,16 @@
         gaps += `<rect x="${x0.toFixed(1)}" y="${yT.toFixed(1)}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${Math.max(1, yB - yT).toFixed(1)}" fill="#8a8f98" opacity="${filled ? 0.22 : 0.4}"><title>${dir > 0 ? "向上" : "向下"}跳空 ${f(gLo, dp)}～${f(gHi, dp)}（${bars[i].lab}）${filled ? "，已於 " + bars[end].lab + " 回補" : "，尚未回補"}</title></rect>`;
       }
     }
+    // 漲跌停標記（台股日線）：收盤在漲停畫 ▲停、跌停畫 ▼停
+    let lims = "";
+    if (opt.twLimit && !bars.some(b => b.x != null)) {
+      for (let i = 1; i < n; i++) {
+        const st = twLimitState(bars[i].c, bars[i - 1].c, opt.code);
+        if (!st) continue;
+        const x = X(i), yy = st > 0 ? Y(bars[i].h ?? bars[i].c) - 6 : Y(bars[i].l ?? bars[i].c) + 13;
+        lims += `<text x="${x.toFixed(1)}" y="${yy.toFixed(1)}" font-size="10" font-weight="700" text-anchor="middle" fill="${st > 0 ? up : dn}">${st > 0 ? "▲停" : "▼停"}<title>${bars[i].lab} ${st > 0 ? "漲停" : "跌停"} ${f(bars[i].c, dp)}</title></text>`;
+      }
+    }
     // 均線
     const maSvg = mas.map((m, j) => {
       let d = "", pen = false;
@@ -117,7 +127,7 @@
         return `<text x="${x}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${anc}">${bars[i].lab}</text>`; }).join("");
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = `${grid}${base}${gaps}${vol}${price}${maSvg}${legend}${ticks}
+    svg.innerHTML = `${grid}${base}${gaps}${vol}${price}${lims}${maSvg}${legend}${ticks}
       <line class="kx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>
       <line class="ky" x1="${P.l}" x2="${W - P.r}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>`;
     const cx = svg.querySelector(".kx"), cy = svg.querySelector(".ky");
@@ -150,6 +160,33 @@
       redraw();
     });
   }
+
+
+  /* ---------- 台股漲跌停（±10%，依升降單位取整） ---------- */
+  // 升降單位：股票 <10:0.01、<50:0.05、<100:0.1、<500:0.5、<1000:1、≥1000:5；ETF <50:0.01、≥50:0.05
+  function twTick(p, etf) {
+    if (etf) return p < 50 ? 0.01 : 0.05;
+    return p < 10 ? 0.01 : p < 50 ? 0.05 : p < 100 ? 0.1 : p < 500 ? 0.5 : p < 1000 ? 1 : 5;
+  }
+  function twLimits(prev, etf) {
+    if (!(prev > 0)) return null;
+    const r2 = v => Math.round(v * 100) / 100;
+    let raw = prev * 1.1, t = twTick(raw, etf), up = Math.floor(raw / t + 1e-9) * t;
+    if (twTick(up, etf) !== t) { t = twTick(up, etf); up = Math.floor(raw / t + 1e-9) * t; }
+    raw = prev * 0.9; t = twTick(raw, etf); let dn = Math.ceil(raw / t - 1e-9) * t;
+    if (twTick(dn, etf) !== t) { t = twTick(dn, etf); dn = Math.ceil(raw / t - 1e-9) * t; }
+    return { up: r2(up), dn: r2(dn) };
+  }
+  // 回傳 1 漲停、-1 跌停、0 都不是；有交易所給的漲跌停價（up/dn）就優先用
+  function twLimitState(price, prev, code, up, dn) {
+    if (!(price > 0)) return 0;
+    if (!(up > 0 && dn > 0)) { const L = twLimits(prev, /^00/.test(String(code || ""))); if (!L) return 0; up = L.up; dn = L.dn; }
+    if (price >= up - 1e-6) return 1;
+    if (price <= dn + 1e-6) return -1;
+    return 0;
+  }
+  const limBadge = st => (st > 0 ? '<span class="lim lim-up">漲停</span>' : st < 0 ? '<span class="lim lim-dn">跌停</span>' : "");
+  window.TWLIM = { tick: twTick, limits: twLimits, state: twLimitState, badge: limBadge };
 
   window.KCHART = { draw, maSeries, getMode, toggleHtml, bindToggle };
 })();
