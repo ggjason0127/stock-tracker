@@ -386,6 +386,10 @@
           if (cur !== c || svRange !== r) return;
           const d = lastSession(k, c.live);
           if (d) { j = d; note = `尚未開盤，顯示前一交易日（${d.day}）的走勢`; }
+        } else if (r === "1d" && j.t && j.t.length && j.meta && j.meta.tp && j.t[j.t.length - 1] < j.meta.tp[0]) {
+          // 美股盤前常見：Yahoo 給的是上一個交易日的資料，但交易時段（tp）已經是今天 → 點全擠在最左邊
+          const d = lastSession(j, c.live);
+          if (d) { j = d; note = `今日尚未開盤，顯示前一交易日（${d.day}）的走勢`; }
         }
         svChart = j; last.svChart = Date.now();
         if (msg) msg.textContent = note;
