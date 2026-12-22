@@ -117,6 +117,7 @@
   // 以主股票的日期為橫軸；每條線以區間第一天（兩邊都有價的那天）為 0%
   function draw(view) {
     const svg = $("#svg"), tip = $("#tip"), box = $("#chart");
+    svg._zActive = false;      // 比較圖不使用 K 線的縮放
     const labs = view.map(b => b.d);
     const ser = [{ code: selected, name: nameOf(selected), col: COLORS[0], map: new Map(view.map(b => [b.d, b.c])), main: true }];
     list.forEach((c, i) => { if (c === selected) return; const s = seriesOf(c); if (s) ser.push({ code: c, name: nameOf(c), col: COLORS[(i + 1) % COLORS.length], map: new Map(s.map(b => [b.d, b.c])) }); });

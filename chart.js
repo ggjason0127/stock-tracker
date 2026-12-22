@@ -24,9 +24,8 @@
     return out;
   }
 
-  function draw(svg, tip, boxEl, bars, opt = {}) {
+  function render(svg, tip, boxEl, bars, opt = {}) {
     if (!svg || !boxEl) return;
-    bars = (bars || []).filter(b => b && Number.isFinite(b.c));
     const n = bars.length;
     if (!n) { svg.innerHTML = ""; return; }
     const dp = opt.dp ?? 2, mode = opt.mode || getMode(), vfmt = opt.vfmt || (v => f(v, 0));
@@ -129,7 +128,8 @@
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.innerHTML = `${grid}${base}${gaps}${vol}${price}${lims}${maSvg}${legend}${ticks}
       <line class="kx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>
-      <line class="ky" x1="${P.l}" x2="${W - P.r}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>`;
+      <line class="ky" x1="${P.l}" x2="${W - P.r}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>
+      ${opt._zoomed ? `<g class="kz-reset" style="cursor:pointer"><rect x="${W - P.r - 74}" y="${PB - 24}" width="70" height="20" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="${W - P.r - 39}" y="${PB - 10}" font-size="11" text-anchor="middle" fill="var(--muted)">↺ 還原縮放</text></g>` : ""}`;
     const cx = svg.querySelector(".kx"), cy = svg.querySelector(".ky");
     svg.onpointermove = e => {
       const r = svg.getBoundingClientRect(), x = e.clientX - r.left;
@@ -146,6 +146,85 @@
       }
     };
     svg.onpointerleave = () => { if (tip) tip.style.display = "none"; cx.style.display = "none"; cy.style.display = "none"; };
+  }
+
+
+  /* ---------- 縮放與平移（日線） ----------
+   * 滑鼠滾輪：以游標位置為中心放大縮小；按住拖曳：左右平移
+   * 手機：兩指捏合縮放、單指左右拖曳平移（上下滑仍可捲動頁面）
+   * 雙擊或按「↺ 還原縮放」回到完整區間 */
+  const MIN_BARS = 10;
+  function draw(svg, tip, boxEl, bars, opt = {}) {
+    if (!svg || !boxEl) return;
+    bars = (bars || []).filter(b => b && Number.isFinite(b.c));
+    const n = bars.length, daily = !bars.some(b => b.x != null);
+    const key = (opt.gid || "") + "|" + n + "|" + (n ? bars[0].lab : "");
+    let z = svg._z;
+    if (!z || z.key !== key) z = svg._z = { key, s: 0, e: n };
+    z.n = n;
+    svg._zActive = daily && n > MIN_BARS && opt.zoom !== false;
+    svg._args = { tip, boxEl, bars, opt };
+    if (!svg._zActive) { z.s = 0; z.e = n; return render(svg, tip, boxEl, bars, opt); }
+    bindZoom(svg);
+    const s = z.s, e = z.e, zoomed = s > 0 || e < n;
+    const o2 = Object.assign({}, opt, { _zoomed: zoomed, ma: (opt.ma || []).map(m => Object.assign({}, m, { vals: (m.vals || []).slice(s, e) })) });
+    render(svg, tip, boxEl, bars.slice(s, e), o2);
+  }
+  function redraw(svg) { const a = svg._args; if (a) draw(svg, a.tip, a.boxEl, a.bars, a.opt); }
+  function setWin(svg, s, w) {
+    const z = svg._z, n = z.n;
+    w = Math.max(Math.min(MIN_BARS, n), Math.min(n, Math.round(w)));
+    s = Math.max(0, Math.min(n - w, Math.round(s)));
+    if (s === z.s && s + w === z.e) return;
+    z.s = s; z.e = s + w; redraw(svg);
+  }
+  function frac(svg, clientX) {          // 游標在繪圖區的相對位置 0～1（扣掉左右邊界）
+    const r = svg.getBoundingClientRect(), l = 8, rr = 66;
+    return Math.max(0, Math.min(1, (clientX - r.left - l) / Math.max(1, r.width - l - rr)));
+  }
+  function zoomAt(svg, fx, factor) {
+    const z = svg._z, w = z.e - z.s, nw = w * factor, c = z.s + fx * w;
+    setWin(svg, c - fx * nw, nw);
+  }
+  function bindZoom(svg) {
+    if (svg._zb) return;
+    svg._zb = true;
+    svg.style.touchAction = "pan-y";
+    const pts = new Map();
+    let drag = null, pinch = null;
+    svg.addEventListener("wheel", e => {
+      if (!svg._zActive) return;
+      e.preventDefault();
+      zoomAt(svg, frac(svg, e.clientX), e.deltaY > 0 ? 1.15 : 1 / 1.15);
+    }, { passive: false });
+    svg.addEventListener("pointerdown", e => {
+      if (!svg._zActive) return;
+      if (e.target.closest && e.target.closest(".kz-reset")) { const z = svg._z; setWin(svg, 0, z.n); return; }
+      pts.set(e.pointerId, e.clientX);
+      if (pts.size === 1) drag = { x: e.clientX, s: svg._z.s, w: svg._z.e - svg._z.s, moved: false };
+      if (pts.size === 2) {
+        const xs = [...pts.values()], z = svg._z;
+        pinch = { d: Math.abs(xs[0] - xs[1]) || 1, s: z.s, w: z.e - z.s, fx: frac(svg, (xs[0] + xs[1]) / 2) };
+        drag = null;
+      }
+    });
+    svg.addEventListener("pointermove", e => {
+      if (!svg._zActive || !pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, e.clientX);
+      if (pinch && pts.size >= 2) {
+        const xs = [...pts.values()], d = Math.abs(xs[0] - xs[1]) || 1, nw = pinch.w * pinch.d / d, c = pinch.s + pinch.fx * pinch.w;
+        setWin(svg, c - pinch.fx * nw, nw);
+      } else if (drag) {
+        const r = svg.getBoundingClientRect(), per = (r.width - 74) / drag.w, dx = e.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) < 4) return;
+        if (!drag.moved) { drag.moved = true; try { svg.setPointerCapture(e.pointerId); } catch (_) {} }
+        setWin(svg, drag.s - dx / per, drag.w);
+      }
+    });
+    const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; };
+    svg.addEventListener("pointerup", end);
+    svg.addEventListener("pointercancel", end);
+    svg.addEventListener("dblclick", () => { if (svg._zActive) setWin(svg, 0, svg._z.n); });
   }
 
   // 「K棒／線圖」切換鈕

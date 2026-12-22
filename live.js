@@ -103,7 +103,7 @@
       const j = await api("/tw/rt?ch=" + chs.slice(i, i + 100).join(","));
       (j.q || []).forEach(q => {
         const code = q.code === "t00" ? "^TWII" : q.code;
-        QT[code] = { price: q.price, prev: q.prev, chg: q.chg, pct: q.pct, o: q.open, h: q.high, l: q.low, v: q.vol, t: q.t, traded: q.traded, up: q.up, dn: q.dn, src: "TW", at: Date.now() };
+        QT[code] = { price: q.price, prev: q.prev, chg: q.chg, pct: q.pct, o: q.open, h: q.high, l: q.low, v: q.vol, t: q.t, date: q.date, traded: q.traded, up: q.up, dn: q.dn, src: "TW", at: Date.now() };
         out.push(code);
       });
     }
@@ -159,7 +159,49 @@
     if (!jobs.length) return;
     await Promise.all(jobs);
     document.querySelectorAll("#rows tr.mh .lv").forEach(x => x.remove());
+    const ch = patchToday();
+    if (ch.added) { render(); return; }          // 補上新的一天：整個表格與走勢圖重畫
     applyTable();
+    const busy = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if (ch.codes.includes(selected) && !busy && typeof renderDetail === "function") renderDetail();
+  }
+
+  /* ---------------- 用即時報價補上「今天」這根 K 棒 ----------------
+   * GitHub Actions 的排程常延遲好幾個小時；台股 13:30 收盤（美股收盤）後，
+   * 先用中繼站的即時報價把今天的開高低收量接到歷史資料後面，等正式資料進來再被取代。 */
+  const nyDate = t => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+  let patchedTW = null;
+  function patchToday() {
+    const out = { codes: [], added: false };
+    if (typeof DB === "undefined" || !DB || !DB.stocks) return out;
+    for (const [code, q] of Object.entries(QT)) {
+      const st = DB.stocks[code];
+      if (!st || !st.history || !st.history.length || q.price == null) continue;
+      if (q.src === "TW" && !q.traded) continue;
+      const d = q.src === "TW" ? (q.date && q.date.length === 8 ? `${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6, 8)}` : null) : (q.t ? nyDate(q.t) : null);
+      if (!d) continue;
+      const h = st.history, last = h[h.length - 1];
+      // 正式資料已有這天就不動；但若那筆是盤中抓的（資料時間早於報價時間），用最新報價蓋過
+      const dbT = Date.parse(String(DB.updated || "").replace(" ", "T") + ":00+08:00");
+      if (d < last.d || (d === last.d && !last.live && !(q.t > dbT + 60e3))) continue;
+      const bar = { d, o: q.o ?? q.price, h: q.h ?? q.price, l: q.l ?? q.price, c: q.price,
+        chg: q.prev != null ? +(q.price - q.prev).toFixed(4) : null,
+        v: q.v != null ? (q.src === "TW" ? q.v * 1000 : q.v) : null, live: 1 };
+      if (d === last.d) {
+        if (last.c === bar.c && last.h === bar.h && last.l === bar.l && last.v === bar.v) continue;
+        h[h.length - 1] = bar;
+      } else { h.push(bar); out.added = true; }
+      if (q.src === "TW") patchedTW = d;
+      out.codes.push(code);
+    }
+    if (out.codes.length && patchedTW) {
+      const el = document.querySelector("#updated");
+      if (el) {
+        const base = el.textContent.split("　·　")[0];
+        el.textContent = base + `　·　${patchedTW.slice(5).replace("-", "/")} ${isOpen("TW") ? "盤中價格由即時報價更新" : "收盤價已由即時報價補上"}`;
+      }
+    }
+    return out;
   }
 
   /* ---------------- 搜尋 ---------------- */
