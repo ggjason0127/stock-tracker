@@ -78,7 +78,13 @@ def today_tpe():
 
 # ---------- 台股：官方盤後 ----------
 def fetch_twse():
-    rows = get_json(TWSE_URL)
+    # OpenAPI 常常到隔天早上才更新 → 跟證交所網站版（MI_INDEX）比，取日期較新的那份
+    try:
+        from fetch_market import twse_best, TWSE_RWD_DAY
+        rows = twse_best(TWSE_URL, TWSE_RWD_DAY)
+    except Exception as e:  # noqa: BLE001
+        print("⚠ TWSE 網站版:", e, file=sys.stderr)
+        rows = get_json(TWSE_URL)
     out = {}
     for r in rows:
         code = str(pick(r, "Code", "證券代號") or "").strip()
