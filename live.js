@@ -414,7 +414,10 @@
       errUntil.v = Date.now() + 30e3;
       return;
     }
-    if (cur === c) paintQuote();
+    if (cur === c) {
+      paintQuote();
+      if (svChart && svRange !== "1d" && svRange !== "5d") drawSv();   // 日 K 用最新報價補今天
+    }
   }
 
   /* ---------- 走勢圖 ---------- */
@@ -477,10 +480,35 @@
     return { s: k.s, r: "1d", i: k.i, day: d, meta: { ...k.meta, prev, tp }, t: pick(k.t), o: pick(k.o), h: pick(k.h), l: pick(k.l), c: pick(k.c), v: pick(k.v) };
   }
 
+  // 日 K：Yahoo／盤後歷史常常還沒有今天（或最新交易日）那根 → 用即時報價補上或蓋過最後一根
+  function withLiveBar(ch, gmt) {
+    const c = cur; if (!c) return ch;
+    const q = c.mkt === "TW" ? QT[c.code] : QT[c.ysym];
+    if (!q || q.price == null || (q.src === "TW" && !q.traded)) return ch;
+    const d = q.src === "TW" ? (q.date && q.date.length === 8 ? `${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6, 8)}` : null) : (q.t ? nyDate(q.t) : null);
+    if (!d) return ch;
+    const key = t => new Date(t + (ch.daily ? 0 : gmt * 1000)).toISOString().slice(0, 10);
+    const n = ch.t.length, lastD = n ? key(ch.t[n - 1]) : "";
+    if (d < lastD) return ch;
+    const bar = { o: q.o ?? q.price, h: q.h ?? q.price, l: q.l ?? q.price, c: q.price, v: q.v != null ? (q.src === "TW" ? q.v * 1000 : q.v) : null };
+    const cp = { ...ch, t: ch.t.slice(), o: (ch.o || ch.c).slice(), h: (ch.h || ch.c).slice(), l: (ch.l || ch.c).slice(), c: ch.c.slice(), v: (ch.v || ch.c.map(() => null)).slice() };
+    if (d === lastD) {
+      const i = n - 1;
+      cp.o[i] = cp.o[i] ?? bar.o; cp.h[i] = Math.max(cp.h[i] ?? bar.h, bar.h); cp.l[i] = Math.min(cp.l[i] ?? bar.l, bar.l); cp.c[i] = bar.c;
+      if (bar.v != null && !(cp.v[i] > bar.v)) cp.v[i] = bar.v;
+    } else {
+      cp.t.push(Date.parse(d) + (ch.daily ? 0 : 3600e3));
+      cp.o.push(bar.o); cp.h.push(bar.h); cp.l.push(bar.l); cp.c.push(bar.c); cp.v.push(bar.v);
+    }
+    return cp;
+  }
+
   function drawSv() {
     const svg = $("#svSvg"), boxEl = $("#svChartBox");
     if (!svg || !boxEl || !svChart || !svChart.c || !svChart.c.length) { if (svg) svg.innerHTML = ""; return; }
-    const ch = svChart, intraday = ch.r === "1d" && !ch.daily, gmt = (ch.meta && ch.meta.gmt) || 0;
+    let ch = svChart;
+    const intraday = ch.r === "1d" && !ch.daily, gmt = (ch.meta && ch.meta.gmt) || 0;
+    if (!(intraday || ch.r === "5d")) ch = withLiveBar(ch, gmt);
     const tp = intraday && ch.meta.tp ? ch.meta.tp : null;
     const lab = t => intraday || ch.r === "5d" ? new Date(t + gmt * 1000).toISOString().slice(ch.r === "5d" ? 5 : 11, 16).replace("T", " ") : new Date(t).toISOString().slice(0, 10);
     const isTW = cur && cur.mkt === "TW";

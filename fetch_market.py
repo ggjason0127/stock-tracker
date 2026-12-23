@@ -101,11 +101,62 @@ def r2(x):
 
 
 # ---------------- 台股當日行情 ----------------
+TWSE_RWD_DAY = "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=json"
+TWSE_RWD_PE = "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_ALL?response=json"
+
+
+def rwd_rows(url):
+    """證交所網站版（rwd）JSON → 跟 OpenAPI 一樣的 list[dict]。收盤後約 14:30 就更新，OpenAPI 常晚到隔天早上。"""
+    j = get_json(url)
+    if str(j.get("stat", "")).upper() not in ("OK", ""):
+        raise RuntimeError(j.get("stat"))
+    fields, data = j.get("fields"), j.get("data")
+    if not fields or not data:
+        for t in j.get("tables") or []:
+            if t.get("fields") and "證券代號" in t["fields"]:
+                fields, data = t["fields"], t.get("data")
+                break
+    if not fields or not data:
+        raise RuntimeError("rwd 無資料")
+    d = str(j.get("date") or "")
+    roc = f"{int(d[:4]) - 1911}{d[4:6]}{d[6:8]}" if len(d) == 8 else ""
+    out = []
+    for r in data:
+        x = dict(zip(fields, r))
+        x = {k.replace("(%)", "").strip(): v for k, v in x.items()}
+        sign = str(x.pop("漲跌(+/-)", "") or "")
+        if "漲跌價差" in x and "-" in sign and not str(x["漲跌價差"]).strip().startswith("-"):
+            x["漲跌價差"] = "-" + str(x["漲跌價差"]).strip()
+        if roc:
+            x["日期"] = roc
+        out.append(x)
+    return out
+
+
+def twse_best(openapi_url, rwd_url):
+    """OpenAPI 與網站版各抓一次，取資料日期較新的那份"""
+    best, best_d = None, ""
+    for kind, f in (("rwd", lambda: rwd_rows(rwd_url)), ("openapi", lambda: get_json(openapi_url))):
+        try:
+            data = f()
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠ TWSE {kind}: {e}", file=sys.stderr)
+            continue
+        ds = [roc_date(find(r, "Date", "資料日期", "日期")) for r in data[:50]]
+        d = max([x for x in ds if x] or [""])
+        print(f"TWSE {kind}: {len(data)} 筆，日期 {d or '?'}")
+        if best is None or d > best_d:
+            best, best_d = data, d
+    if best is None:
+        raise RuntimeError("TWSE 兩個來源都失敗")
+    return best
+
+
 def market_tw():
     rows, dates = {}, {}
     for url, ex in ((TWSE_DAY, "TWSE"), (TPEX_DAY, "TPEx")):
         try:
-            data = get_json(url)
+            data = twse_best(TWSE_DAY, TWSE_RWD_DAY) if ex == "TWSE" else get_json(url)
         except Exception as e:  # noqa: BLE001
             print(f"⚠ {ex} 行情: {e}", file=sys.stderr)
             continue
@@ -129,7 +180,7 @@ def market_tw():
             }
     for url, ex in ((TWSE_PE, "TWSE"), (TPEX_PE, "TPEx")):
         try:
-            for r in get_json(url):
+            for r in (twse_best(TWSE_PE, TWSE_RWD_PE) if ex == "TWSE" else get_json(url)):
                 code = str(find(r, "Code", "SecuritiesCompanyCode", "證券代號", "股票代號") or "").strip()
                 if code in rows:
                     rows[code]["pe"] = num(find(r, "PEratio", "PriceEarningRatio", "本益比"))
