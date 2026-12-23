@@ -68,7 +68,7 @@
   /* ---------------- 代號 → 市場資訊 ---------------- */
   function info(code) {
     const db = DB && DB.stocks && DB.stocks[code];
-    if (db) {
+    if (db && !db.hidden) {
       if (db.market === "TW") return mkInfo(code, db.name, "TW", db.exchange === "TPEx" ? "TPEx" : (SYM && SYM.tw.get(code) || {}).ex || db.exchange || "TWSE", true);
       if (db.market === "IDX") return mkInfo(code, db.name, "IDX", "INDEX", true);
       return mkInfo(code, db.name, "US", db.exchange || "US", true);
@@ -296,6 +296,7 @@
           </div>
           <div class="controls">
             ${c.inDB && c.mkt !== "IDX" ? `<button id="svModel">估值模型</button><button id="svHist">自選股歷史</button>` : ""}
+            ${window.WL && c.mkt !== "IDX" ? (c.inDB ? `<button id="svWL">移出自選股</button>` : `<button id="svWL" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">＋ 加入自選股</button>`) : ""}
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><div class="seg" id="svRange">${ranges.map(([r, l]) => `<button data-r="${r}" class="${r === svRange ? "on" : ""}">${l}</button>`).join("")}</div>${KCHART.toggleHtml("svMode")}</div>
@@ -316,6 +317,9 @@
         <div id="svFinBody" class="note">載入中…</div>
       </div>`}
       ${setupHtml()}`;
+    const wlb = $("#svWL");
+    if (wlb) wlb.onclick = () => c.inDB ? WL.openRemove(c.code)
+      : WL.openAdd({ code: c.code, name: c.name, market: isTW ? "TW" : "US", exchange: isTW ? (c.ex === "TPEx" ? "TPEx" : "TWSE") : (c.ex || "US") });
     document.querySelectorAll("#svRange button").forEach(b => b.onclick = () => {
       svRange = b.dataset.r;
       document.querySelectorAll("#svRange button").forEach(x => x.classList.toggle("on", x === b));

@@ -202,7 +202,7 @@
 
   <div class="card detail" id="detail" style="display:none">
     <div class="dhead">
-      <div><span class="dname" id="dname"></span> <span class="code" id="dcode"></span> <button id="toModel" style="padding:3px 10px;font-size:13px">看估值模型 →</button> <button id="toStock" style="padding:3px 10px;font-size:13px">財報與即時 →</button></div>
+      <div><span class="dname" id="dname"></span> <span class="code" id="dcode"></span> <button id="toModel" style="padding:3px 10px;font-size:13px">看估值模型 →</button> <button id="toStock" style="padding:3px 10px;font-size:13px">財報與即時 →</button> <button id="rmWL" style="padding:3px 10px;font-size:13px" title="移出自選股">移出</button></div>
       <div class="seg" id="range">
         <button data-r="22">1月</button><button data-r="66" class="on">3月</button><button data-r="132">6月</button><button data-r="252">1年</button><button data-r="0">全部</button>
       </div>
@@ -248,7 +248,7 @@
     台股：證交所 / 櫃買中心 OpenAPI 盤後資料、證交所基本市況報導（即時）；美股與走勢圖：Yahoo Finance；台股多季財報：FinMind。台股紅漲綠跌。<br>
     即時報價需設定 Cloudflare Worker 中繼站（見「個股」分頁下方的設定）；報價可能有數秒延遲，僅供參考。<br>
     估值模型為研究工具：EPS 與評分是假設輸入，結果不構成投資建議。<br>
-    要改追蹤的股票，編輯 repo 裡的 <code>watchlist.json</code>；資料每個交易日由 GitHub Actions 自動更新。
+    要改追蹤的股票，按分類列最後的「＋ 加入」或個股頁的「＋ 加入自選股」（設定 GitHub 權杖後會寫入 <code>watchlist.json</code>）；資料每個交易日由 GitHub Actions 自動更新。
   </footer>
 </div>
 
@@ -274,6 +274,7 @@ async function load(){
     if(Array.isArray(wl.groups)) DB.groups = wl.groups;
     (wl.stocks||[]).forEach(w => { const st = DB.stocks[w.code]; if(st){ st.groups = w.groups || st.groups; if(w.name) st.name = st.name || w.name; } });
   } }catch(e){}
+  if(window.WL) await WL.apply();   // 網站上加入／移出的自選股（本機＋同步中）
   await loadFund();
   $("#updated").textContent = "最後更新：" + (DB.updated || "—") + "（台北時間）";
   buildGroups(); buildDates();
@@ -296,8 +297,9 @@ function stocks(){
 
 function buildGroups(){
   const gs = [{id:"ALL",name:"全部"}, ...(DB.groups||[])];
-  $("#grp").innerHTML = gs.map(g=>`<button data-g="${g.id}" class="${g.id===group?"on":""}">${g.name}</button>`).join("");
-  document.querySelectorAll("#grp button").forEach(b => b.onclick = () => {
+  $("#grp").innerHTML = gs.map(g=>`<button data-g="${g.id}" class="${g.id===group?"on":""}">${g.name}</button>`).join("") + (window.WL ? `<button class="wl-addbtn" id="wlAdd" title="加入自選股">＋ 加入</button>` : "");
+  const wa = $("#wlAdd"); if(wa) wa.onclick = () => WL.openAdd();
+  document.querySelectorAll("#grp button[data-g]").forEach(b => b.onclick = () => {
     group = b.dataset.g; buildGroups(); buildDates(); buildModelSelect(); if(view==="report") renderReport();
     const f = stocks()[0]; selected = f ? f.code : null; if(!f) $("#detail").style.display="none";
     render();
@@ -748,6 +750,7 @@ function resetLocal(){
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchView(b.dataset.v));
 $("#mStock").onchange = e => { mCode = e.target.value; renderModel(); };
 $("#toModel").onclick = () => selected && openModel(selected);
+$("#rmWL").onclick = () => selected && window.WL && WL.openRemove(selected);
 $("#mExport").onclick = exportJson;
 $("#mReset").onclick = resetLocal;
 $("#mClose").onclick = () => $("#modal").style.display = "none";
@@ -907,10 +910,11 @@ addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
 <script src="chart.js?v=20261222a"></script>
-<script src="live.js?v=20261222a"></script>
+<script src="live.js?v=20261223a"></script>
 <script src="branch.js?v=20261210c"></script>
 <script src="compare.js?v=20261222a"></script>
 <script src="futures.js?v=20261210c"></script>
 <script src="stockfut.js?v=20261210a"></script>
+<script src="watchlist.js?v=20261223a"></script>
 </body>
 </html>
