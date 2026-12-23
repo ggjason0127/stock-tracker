@@ -101,19 +101,30 @@ def r2(x):
 
 
 # ---------------- 台股當日行情 ----------------
-TWSE_RWD_DAY = "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=json"
+TWSE_RWD_DAY = ["https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json",
+                "https://www.twse.com.tw/exchangeReport/MI_INDEX?type=ALLBUT0999&response=json",
+                "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=json"]
 TWSE_RWD_PE = "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_ALL?response=json"
 
 
 def rwd_rows(url):
     """證交所網站版（rwd）JSON → 跟 OpenAPI 一樣的 list[dict]。收盤後約 14:30 就更新，OpenAPI 常晚到隔天早上。"""
-    j = get_json(url)
+    if isinstance(url, (list, tuple)):
+        last = None
+        for u in url:
+            try:
+                return rwd_rows(u)
+            except Exception as e:  # noqa: BLE001
+                last = e
+                print(f"  rwd {u.split('/')[-1][:40]}: {e}", file=sys.stderr)
+        raise RuntimeError(last)
+    j = get_json(url, retries=1)
     if str(j.get("stat", "")).upper() not in ("OK", ""):
         raise RuntimeError(j.get("stat"))
     fields, data = j.get("fields"), j.get("data")
     if not fields or not data:
         for t in j.get("tables") or []:
-            if t.get("fields") and "證券代號" in t["fields"]:
+            if t.get("fields") and "證券代號" in t["fields"] and "收盤價" in t["fields"]:
                 fields, data = t["fields"], t.get("data")
                 break
     if not fields or not data:
