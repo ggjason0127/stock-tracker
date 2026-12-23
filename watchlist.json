@@ -35,6 +35,14 @@
     {
       "id": "spacex",
       "name": "SpaceX"
+    },
+    {
+      "id": "robot",
+      "name": "機器人傳動"
+    },
+    {
+      "id": "netcom",
+      "name": "網通"
     }
   ],
   "stocks": [
@@ -704,7 +712,8 @@
       "name": "啟碁",
       "market": "TW",
       "groups": [
-        "spacex"
+        "spacex",
+        "netcom"
       ]
     },
     {
@@ -713,6 +722,110 @@
       "market": "TW",
       "groups": [
         "spacex"
+      ]
+    },
+    {
+      "code": "2049",
+      "name": "上銀",
+      "market": "TW",
+      "groups": [
+        "robot"
+      ]
+    },
+    {
+      "code": "4576",
+      "name": "大銀微系統",
+      "market": "TW",
+      "groups": [
+        "robot"
+      ]
+    },
+    {
+      "code": "4585",
+      "name": "達明",
+      "market": "TW",
+      "groups": [
+        "robot"
+      ]
+    },
+    {
+      "code": "1504",
+      "name": "東元",
+      "market": "TW",
+      "groups": [
+        "robot"
+      ]
+    },
+    {
+      "code": "4540",
+      "name": "全球傳動",
+      "market": "TW",
+      "groups": [
+        "robot"
+      ]
+    },
+    {
+      "code": "7750",
+      "name": "新代",
+      "market": "TW",
+      "groups": [
+        "robot"
+      ]
+    },
+    {
+      "code": "5388",
+      "name": "中磊",
+      "market": "TW",
+      "groups": [
+        "netcom"
+      ]
+    },
+    {
+      "code": "4906",
+      "name": "正文",
+      "market": "TW",
+      "groups": [
+        "netcom"
+      ]
+    },
+    {
+      "code": "3596",
+      "name": "智易",
+      "market": "TW",
+      "groups": [
+        "netcom"
+      ]
+    },
+    {
+      "code": "3704",
+      "name": "合勤控",
+      "market": "TW",
+      "groups": [
+        "netcom"
+      ]
+    },
+    {
+      "code": "3380",
+      "name": "明泰",
+      "market": "TW",
+      "groups": [
+        "netcom"
+      ]
+    },
+    {
+      "code": "3558",
+      "name": "神準",
+      "market": "TW",
+      "groups": [
+        "netcom"
+      ]
+    },
+    {
+      "code": "2332",
+      "name": "友訊",
+      "market": "TW",
+      "groups": [
+        "netcom"
       ]
     }
   ]
