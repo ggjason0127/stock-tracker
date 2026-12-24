@@ -98,7 +98,7 @@ def find(row, *subs, exclude=()):
 
 
 TAG = re.compile(r"<[^>]+>")
-ROC = re.compile(r"(\d{2,4})\s*[/.\-年]?\s*(\d{1,2})\s*[/.\-月]?\s*(\d{1,2})")
+ROC = re.compile(r"(?<!\d)(\d{3,4})(\d{2})(\d{2})(?!\d)|(\d{2,4})\s*[/.\-年]\s*(\d{1,2})\s*[/.\-月]\s*(\d{1,2})")
 
 
 def clean(v):
@@ -107,7 +107,8 @@ def clean(v):
 
 def dates_in(s):
     out = []
-    for y, m, d in ROC.findall(clean(s)):
+    for g in ROC.findall(clean(s)):
+        y, m, d = (g[0], g[1], g[2]) if g[0] else (g[3], g[4], g[5])
         y = int(y)
         if y < 1911:
             y += 1911
@@ -141,7 +142,8 @@ def parse_punish(rows, ex, today):
             "ex": ex,
             "start": start.isoformat(), "end": end.isoformat(),
             "reason": clean(find(r, "reason", "原因", "條件"))[:120],
-            "measure": clean(find(r, "measure", "措施", "內容", "處置方式"))[:160],
+            "measure": clean(find(r, "condition", "measure", "措施", "內容", "處置方式"))[:160],
+            "detail": clean(find(r, "detail", "說明"))[:200],
         }
     return out
 
@@ -187,8 +189,8 @@ def main():
                 print(f"  ⚠ {kind}/{ex} {u}: {e}", file=sys.stderr)
                 continue
             print(f"  {kind}/{ex}: {len(rows)} 列 ← {u}")
-            if rows:
-                print("    欄位:", list(rows[0].keys())[:12])
+            for r in rows[:2]:
+                print("    例:", json.dumps({k: str(v)[:60] for k, v in r.items()}, ensure_ascii=False))
             parsed = (parse_punish if kind == "punish" else parse_notice)(rows, ex, today)
             # 網站回 0 列也可能是「今天真的沒有」，所以只要請求成功就算數
             res[kind].update(parsed)

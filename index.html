@@ -202,7 +202,7 @@
 
   <div class="card detail" id="detail" style="display:none">
     <div class="dhead">
-      <div><span class="dname" id="dname"></span> <span class="code" id="dcode"></span> <button id="toModel" style="padding:3px 10px;font-size:13px">看估值模型 →</button> <button id="toStock" style="padding:3px 10px;font-size:13px">財報與即時 →</button> <button id="rmWL" style="padding:3px 10px;font-size:13px" title="移出自選股">移出</button></div>
+      <div><span class="dname" id="dname"></span> <span class="code" id="dcode"></span> <button id="toModel" style="padding:3px 10px;font-size:13px">看估值模型 →</button> <button id="toStock" style="padding:3px 10px;font-size:13px">財報與即時 →</button> <button id="rmWL" style="padding:3px 10px;font-size:13px" title="移出自選股">移出</button></div><div id="dalert"></div>
       <div class="seg" id="range">
         <button data-r="22">1月</button><button data-r="66" class="on">3月</button><button data-r="132">6月</button><button data-r="252">1年</button><button data-r="0">全部</button>
       </div>
@@ -274,7 +274,8 @@ async function load(){
     if(Array.isArray(wl.groups)) DB.groups = wl.groups;
     (wl.stocks||[]).forEach(w => { const st = DB.stocks[w.code]; if(st){ st.groups = w.groups || st.groups; if(w.name) st.name = st.name || w.name; } });
   } }catch(e){}
-  if(window.WL) await WL.apply();   // 網站上加入／移出的自選股（本機＋同步中）
+  if(window.WL) await WL.apply();
+  if(window.ALERT) await ALERT.ready;   // 處置股／注意股標示   // 網站上加入／移出的自選股（本機＋同步中）
   await loadFund();
   $("#updated").textContent = "最後更新：" + (DB.updated || "—") + "（台北時間）";
   buildGroups(); buildDates();
@@ -376,10 +377,10 @@ function render(){
 }
 
 function rowHtml(s){
-    if(!s.bar) return `<tr data-c="${s.code}"><td><span class="code">${s.code}</span>${s.name||""}</td><td colspan="4" class="flat">此日期無資料</td></tr>`;
+    if(!s.bar) return `<tr data-c="${s.code}"><td><span class="code">${s.code}</span>${s.name||""}${window.ALERT?ALERT.badge(s.code):""}</td><td colspan="4" class="flat">此日期無資料</td></tr>`;
     const dp = dpOf(s);
     return `<tr data-c="${s.code}" class="${s.code===selected?"sel":""}">
-      <td><span class="code">${s.code}</span>${s.name||""}<span class="tag">${s.exchange||s.market}</span>${!s.exact?`<span class="stale">⚠ ${s.bar.d} 收盤（非統一日）</span>`:""}</td>
+      <td><span class="code">${s.code}</span>${s.name||""}${window.ALERT?ALERT.badge(s.code):""}<span class="tag">${s.exchange||s.market}</span>${!s.exact?`<span class="stale">⚠ ${s.bar.d} 收盤（非統一日）</span>`:""}</td>
       <td class="num c-px">${fmt(s.c,dp)}${s.market==="TW" && s.chg!=null ? TWLIM.badge(TWLIM.state(s.c, s.c-s.chg, s.code)) : ""}</td>
       <td class="num hide-sm c-chg ${cls(s.chg)}">${s.chg==null?"—":sign(s.chg)+fmt(s.chg,dp)}</td>
       <td class="num c-pct ${cls(s.chg)}">${s.pct==null?"—":sign(s.pct)+fmt(s.pct,2)+"%"}</td>
@@ -395,7 +396,8 @@ function renderDetail(){
   const view = range ? h.slice(-range) : h;
   const last = h[h.length-1];
   $("#detail").style.display = "";
-  $("#dname").textContent = s.name || s.code;
+  $("#dname").innerHTML = String(s.name || s.code).replace(/[<&]/g, c => c==="<"?"&lt;":"&amp;") + (window.ALERT ? " " + ALERT.badge(s.code) : "");
+  { const al = $("#dalert"); if(al) al.innerHTML = window.ALERT ? ALERT.detail(s.code) : ""; }
   $("#dcode").textContent = s.code + " · " + (s.exchange||s.market);
   const pc = last.chg!=null && last.c-last.chg ? last.chg/(last.c-last.chg)*100 : null;
   $("#dprice").innerHTML = `${fmt(last.c,dp)} <span class="${cls(last.chg)}" style="font-size:15px">${last.chg==null?"":sign(last.chg)+fmt(last.chg,dp)} ${pc==null?"":"("+sign(pc)+fmt(pc,2)+"%)"}</span> ${s.market==="TW" && last.chg!=null ? TWLIM.badge(TWLIM.state(last.c, last.c-last.chg, s.code)) : ""} <span class="stale" style="font-size:12px">${last.d}</span>`;
@@ -591,7 +593,7 @@ function renderModel(){
   // ---- 1. 標的
   let h = `<div class="card pad">
     <div class="hero">
-      <div><div class="dname">${s.name||mCode} <span class="code">${mCode} · ${s.exchange||s.market}</span></div>
+      <div><div class="dname">${s.name||mCode} ${window.ALERT?ALERT.badge(mCode):""}<span class="code">${mCode} · ${s.exchange||s.market}</span></div>
         <div class="note">${gname}</div></div>
       <div><div class="note">收盤價（${cur}）</div><div class="big">${pxTxt}</div>
         <div class="note">${m.px ? m.px.d + (m.px.exact ? "" : " ⚠ 非統一日") : "無股價"}</div></div>
@@ -910,11 +912,12 @@ addEventListener("resize", () => selected && renderDetail());
 load();
 </script>
 <script src="chart.js?v=20261222a"></script>
-<script src="live.js?v=20261224a"></script>
+<script src="live.js?v=20261224b"></script>
 <script src="branch.js?v=20261210c"></script>
 <script src="compare.js?v=20261222a"></script>
 <script src="futures.js?v=20261210c"></script>
 <script src="stockfut.js?v=20261210a"></script>
 <script src="watchlist.js?v=20261223a"></script>
+<script src="alerts.js?v=20261224a"></script>
 </body>
 </html>

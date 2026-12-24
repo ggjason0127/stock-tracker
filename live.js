@@ -289,7 +289,7 @@
       <div class="card pad">
         <div class="sv-head">
           <div>
-            <div><span class="dname">${esc(c.name)}</span> <span class="code">${esc(c.code)} · ${esc(isTW ? (c.ex === "TPEx" ? "上櫃" : "上市") : c.ex)}</span>${c.inDB ? '<span class="tag">自選</span>' : ""}</div>
+            <div><span class="dname">${esc(c.name)}</span> <span class="code">${esc(c.code)} · ${esc(isTW ? (c.ex === "TPEx" ? "上櫃" : "上市") : c.ex)}</span>${c.inDB ? '<span class="tag">自選</span>' : ""}${window.ALERT ? ALERT.badge(c.code) : ""}${window.ALERT ? ALERT.detail(c.code) : ""}</div>
             <div class="sv-price" id="svPx">—</div>
             <div id="svChg" class="num"></div>
             <div class="sv-meta" id="svMeta"></div>
@@ -701,7 +701,7 @@
       const px = q && q.price != null ? q.price : r.c, pct = q && q.pct != null ? q.pct : r.pct;
       const prev = q && q.prev != null ? q.prev : r.chg != null ? r.c - r.chg : null;
       const lim = window.TWLIM ? TWLIM.badge(TWLIM.state(px, prev, r.code, q && q.up, q && q.dn)) : "";
-      return `<tr data-c="${esc(r.code)}"><td><span class="code">${esc(r.code)}</span>${esc(r.name)}${DB && DB.stocks[r.code] ? '<span class="tag">自選</span>' : ""}</td>
+      return `<tr data-c="${esc(r.code)}"><td><span class="code">${esc(r.code)}</span>${esc(r.name)}${window.ALERT ? ALERT.badge(r.code) : ""}${DB && DB.stocks[r.code] ? '<span class="tag">自選</span>' : ""}</td>
         <td class="num">${q ? '<span class="live-dot"></span>' : ""}${fmt(px, 2)}${lim}</td><td class="num ${cls(pct)}">${pct == null ? "—" : sign(pct) + fmt(pct, 2) + "%"}</td>
         <td class="num hide-sm">${r.val == null ? "—" : fmt(r.val / 1e8, 2)}</td><td class="num hide-sm">${r.pe ? fmt(r.pe, 1) : "—"}</td><td class="num hide-sm">${r.dy ? fmt(r.dy, 2) + "%" : "—"}</td></tr>`;
     }).join("") || `<tr><td colspan="6" class="flat" style="text-align:center">沒有符合的股票</td></tr>`;
