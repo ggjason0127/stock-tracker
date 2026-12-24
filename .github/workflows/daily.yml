@@ -46,6 +46,10 @@ jobs:
         run: python fetch_market.py
         continue-on-error: true
 
+      - name: 處置股、注意股
+        run: python fetch_alerts.py
+        continue-on-error: true
+
       - name: 券商分點進出（MoneyDJ）
         run: python fetch_branch.py
         continue-on-error: true
