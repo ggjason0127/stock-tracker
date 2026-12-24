@@ -145,6 +145,7 @@ def parse_punish(rows, ex, today):
         mm = re.search(r"每\s*([一二三四五六七八九十廿\d]+)\s*分鐘", full)
         if mm:
             tips.append(f"每{mm.group(1)}分鐘撮合")
+            print(f"    {code} 撮合：…{full[max(0, mm.start() - 30):mm.end() + 20]}…")
         if "預收" in full:
             tips.append("需預收款券")
         out[code] = {
