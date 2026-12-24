@@ -17,13 +17,13 @@
   function badge(code) {
     const p = P(code), n = N(code);
     let h = "";
-    if (p) h += `<span class="tag al-p" title="處置 ${md(p.start)}～${md(p.end)}${p.measure ? "：" + esc(p.measure) : ""}">處置</span>`;
+    if (p) h += `<span class="tag al-p" title="處置 ${md(p.start)}～${md(p.end)}${p.summary ? "：" + esc(p.summary) : ""}">處置</span>`;
     if (n && !p) h += `<span class="tag al-n" title="注意股 ${md(n.date)}${n.info ? "：" + esc(n.info) : ""}">注意</span>`;
     return h;
   }
   function detail(code) {
     const p = P(code), n = N(code), out = [];
-    if (p) out.push(`<b>處置股</b> ${md(p.start)}～${md(p.end)}${p.measure ? "：" + esc(p.measure) : ""}${p.reason ? `（${esc(p.reason)}）` : ""}`);
+    if (p) out.push(`<b>處置股</b> ${md(p.start)}～${md(p.end)}${p.summary ? "：" + esc(p.summary) : ""}${p.reason ? `（${esc(p.reason)}）` : ""}`);
     if (n) out.push(`<b class="n">注意股</b> ${md(n.date)}${n.info ? "：" + esc(n.info) : ""}`);
     return out.length ? `<div class="al-line">${out.join("<br>")}</div>` : "";
   }

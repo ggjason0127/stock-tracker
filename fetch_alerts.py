@@ -137,7 +137,18 @@ def parse_punish(rows, ex, today):
         start, end = min(ds), max(ds)
         if end < today:
             continue
+        full = " ".join(clean(v) for v in r.values())
+        tips = []
+        lvl = re.search(r"第[一二三四五六七八九十\d]+次處置", full)
+        if lvl:
+            tips.append(lvl.group(0))
+        mm = re.search(r"每\s*([一二三四五六七八九十廿\d]+)\s*分鐘", full)
+        if mm:
+            tips.append(f"每{mm.group(1)}分鐘撮合")
+        if "預收" in full:
+            tips.append("需預收款券")
         out[code] = {
+            "summary": "、".join(dict.fromkeys(tips)),
             "name": clean(find(r, "name", "名稱")),
             "ex": ex,
             "start": start.isoformat(), "end": end.isoformat(),
@@ -192,10 +203,11 @@ def main():
             for r in rows[:2]:
                 print("    例:", json.dumps({k: str(v)[:60] for k, v in r.items()}, ensure_ascii=False))
             parsed = (parse_punish if kind == "punish" else parse_notice)(rows, ex, today)
-            # 網站回 0 列也可能是「今天真的沒有」，所以只要請求成功就算數
-            res[kind].update(parsed)
+            # 0 筆可能是「今天真的沒有」也可能是來源還沒更新 → 先試下一個來源，都沒有才算 0
             ok[(kind, ex)] = True
-            break
+            if parsed:
+                res[kind].update(parsed)
+                break
     # 某個來源整個失敗時，沿用上次的資料（處置股仍要在期間內）
     for (kind, ex) in SRC:
         if ok.get((kind, ex)):
