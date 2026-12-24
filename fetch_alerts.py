@@ -119,6 +119,17 @@ def dates_in(s):
     return out
 
 
+def zh_num(s):
+    """'二'→2、'二十'→20、'二十五'→25；阿拉伯數字原樣"""
+    if s.isdigit():
+        return s
+    d = dict(zip("一二三四五六七八九", range(1, 10)))
+    if "十" in s:
+        a, _, b = s.partition("十")
+        return str((d.get(a, 1) if a else 1) * 10 + d.get(b, 0))
+    return str(d.get(s, s))
+
+
 def norm_code(v):
     m = re.match(r"\s*([0-9A-Z]{4,6})", clean(v))
     return m.group(1) if m else None
@@ -144,8 +155,7 @@ def parse_punish(rows, ex, today):
             tips.append(lvl.group(0))
         mm = re.search(r"每\s*([一二三四五六七八九十廿\d]+)\s*分鐘", full)
         if mm:
-            tips.append(f"每{mm.group(1)}分鐘撮合")
-            print(f"    {code} 撮合：…{full[max(0, mm.start() - 30):mm.end() + 20]}…")
+            tips.append(f"每{zh_num(mm.group(1))}分鐘撮合")
         if "預收" in full:
             tips.append("需預收款券")
         out[code] = {
