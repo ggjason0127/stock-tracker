@@ -29,7 +29,7 @@
     const n = bars.length;
     if (!n) { svg.innerHTML = ""; return; }
     const dp = opt.dp ?? 2, mode = opt.mode || getMode(), vfmt = opt.vfmt || (v => f(v, 0));
-    const box = boxEl.getBoundingClientRect(), W = box.width, H = box.height, P = { l: 8, r: 66, t: 12, b: 24 };
+    const box = boxEl.getBoundingClientRect(), W = box.width, H = box.height, P = { l: 8, r: 66, t: opt._zoomable ? 26 : 12, b: 24 };   // 可縮放的圖：上方多留一列放均線說明與「還原縮放」，不擋 K 線
     const vs = bars.map(b => b.v), hasV = vs.some(v => v > 0), VH = hasV ? Math.round(H * 0.28) : 0, PB = H - P.b - VH - (hasV ? 10 : 0);
     const k = mode === "k";
     const hi = bars.map(b => (k ? (b.h ?? b.c) : b.c)), lo = bars.map(b => (k ? (b.l ?? b.c) : b.c));
@@ -104,7 +104,7 @@
       m.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; });
       return `<path d="${d}" fill="none" stroke="${m.color || MA_COL[j % 3]}" stroke-width="1.2" opacity=".9"/>`;
     }).join("");
-    const legend = mas.length ? `<text x="${P.l + 2}" y="${P.t + 10}" font-size="11">${mas.map((m, j) => {
+    const legend = mas.length ? `<text x="${P.l + 2}" y="${opt._zoomable ? P.t - 9 : P.t + 10}" font-size="11">${mas.map((m, j) => {
       const last = [...m.vals].reverse().find(v => v != null);
       return `<tspan fill="${m.color || MA_COL[j % 3]}">MA${m.n} ${f(last, dp)}</tspan>`;
     }).join('<tspan fill="var(--muted)">　</tspan>')}</text>` : "";
@@ -129,7 +129,7 @@
     svg.innerHTML = `${grid}${base}${gaps}${vol}${price}${lims}${maSvg}${legend}${ticks}
       <line class="kx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>
       <line class="ky" x1="${P.l}" x2="${W - P.r}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/>
-      ${opt._zoomed ? `<g class="kz-reset" style="cursor:pointer"><rect x="${W - P.r - 74}" y="${PB - 24}" width="70" height="20" rx="10" fill="var(--panel)" stroke="var(--line)"/><text x="${W - P.r - 39}" y="${PB - 10}" font-size="11" text-anchor="middle" fill="var(--muted)">↺ 還原縮放</text></g>` : ""}`;
+      ${opt._zoomed ? `<g class="kz-reset" style="cursor:pointer"><rect x="${W - P.r - 74}" y="${P.t - 23}" width="70" height="19" rx="9.5" fill="var(--panel)" stroke="var(--line)"/><text x="${W - P.r - 39}" y="${P.t - 9.5}" font-size="11" text-anchor="middle" fill="var(--muted)">↺ 還原縮放</text></g>` : ""}`;
     const cx = svg.querySelector(".kx"), cy = svg.querySelector(".ky");
     svg.onpointermove = e => {
       const r = svg.getBoundingClientRect(), x = e.clientX - r.left;
@@ -167,7 +167,7 @@
     if (!svg._zActive) { z.s = 0; z.e = n; return render(svg, tip, boxEl, bars, opt); }
     bindZoom(svg);
     const s = z.s, e = z.e, zoomed = s > 0 || e < n;
-    const o2 = Object.assign({}, opt, { _zoomed: zoomed, ma: (opt.ma || []).map(m => Object.assign({}, m, { vals: (m.vals || []).slice(s, e) })) });
+    const o2 = Object.assign({}, opt, { _zoomed: zoomed, _zoomable: true, ma: (opt.ma || []).map(m => Object.assign({}, m, { vals: (m.vals || []).slice(s, e) })) });
     render(svg, tip, boxEl, bars.slice(s, e), o2);
   }
   function redraw(svg) { const a = svg._args; if (a) draw(svg, a.tip, a.boxEl, a.bars, a.opt); }
