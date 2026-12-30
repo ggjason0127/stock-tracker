@@ -147,7 +147,11 @@
 
   /* ---------------- 動作 ---------------- */
   async function add(it, groups) {
-    if (!groups.length) throw new Error("請至少選一個分類");
+    if (!groups.length) {   // 沒選分類 → 放進「未分類」
+      const U = { id: "uncat", name: "未分類" };
+      if (!DB.groups.some(g => g.id === U.id)) { DB.groups.push(U); if (!LOC.groups.some(g => g.id === U.id)) LOC.groups.push(U); }
+      groups = [U.id];
+    }
     const st = DB.stocks[it.code];
     LOC.add[it.code] = { code: it.code, name: it.name, market: it.market, exchange: it.exchange, groups, at: Date.now(), synced: false };
     delete LOC.del[it.code];
@@ -250,7 +254,7 @@
         <div class="wl-sug" id="wlSug" style="display:none"></div>
       </div>
       <div class="wl-pick" id="wlPick"></div>
-      <div class="note">分類（可複選）</div>
+      <div class="note">分類（可複選，不選就放在「未分類」）</div>
       <div class="wl-grps" id="wlGrps"></div>
       <div style="display:flex;gap:6px"><input type="text" id="wlNewG" placeholder="新增分類，例如：電機機械"><button id="wlNewGBtn">新增</button></div>
       <div class="wl-msg" id="wlMsg"></div>
