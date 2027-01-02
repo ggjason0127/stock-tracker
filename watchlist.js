@@ -258,7 +258,7 @@
       <div class="wl-grps" id="wlGrps"></div>
       <div style="display:flex;gap:6px"><input type="text" id="wlNewG" placeholder="新增分類，例如：電機機械"><button id="wlNewGBtn">新增</button></div>
       <div class="wl-msg" id="wlMsg"></div>
-      <div class="wl-row"><button id="wlCancel">取消</button><button id="wlOk" class="pri">加入</button></div>
+      <div class="wl-row"><button id="wlCancel">取消</button><button id="wlQuick" title="不選分類，放進「未分類」">直接加入</button><button id="wlOk" class="pri">加入</button></div>
       <div class="wl-sync" id="wlSync">${syncHtml()}</div>`);
     const $b = s => box.querySelector(s);
     const groups = () => [...(DB.groups || [])];
@@ -314,17 +314,28 @@
       saveLoc(); close();
     };
     $b("#wlSync").querySelector("[data-tok]").onclick = () => openToken(() => openAdd(pick));
-    $b("#wlOk").onclick = async () => {
+    const go = async groupsToUse => {
       const msg = $b("#wlMsg");
       if (!pick) { msg.className = "wl-msg err"; msg.textContent = "請先選股票"; return; }
-      $b("#wlOk").disabled = true; msg.className = "wl-msg"; msg.textContent = "加入中…";
+      $b("#wlOk").disabled = $b("#wlQuick").disabled = true; msg.className = "wl-msg"; msg.textContent = "加入中…";
       try {
-        const t = await add(pick, [...chosen]);
+        const t = await add(pick, groupsToUse);
         close(); toast(t);
         if (typeof select === "function" && view === "prices") try { select(pick.code); } catch (e) {}
         if (view === "stock" && window.LIVE) try { LIVE.openStock(pick.code); } catch (e) {}
-      } catch (e) { msg.className = "wl-msg err"; msg.textContent = e.message || String(e); $b("#wlOk").disabled = false; }
+      } catch (e) { msg.className = "wl-msg err"; msg.textContent = e.message || String(e); $b("#wlOk").disabled = $b("#wlQuick").disabled = false; }
     };
+    $b("#wlOk").onclick = () => go([...chosen]);
+    $b("#wlQuick").onclick = () => go([]);
+  }
+
+  /** 一鍵加入（不選分類 → 未分類），給個股頁的按鈕用 */
+  async function quickAdd(it) {
+    try {
+      const t = await add(it, []);
+      toast(t + "（放在「未分類」，之後可再選分類）");
+      if (view === "stock" && window.LIVE) try { LIVE.openStock(it.code); } catch (e) {}
+    } catch (e) { toast("加入失敗：" + (e.message || e)); }
   }
 
   function openRemove(code) {
@@ -385,7 +396,7 @@
   const isWatched = code => { const s = typeof DB !== "undefined" && DB && DB.stocks[code]; return !!(s && !s.hidden && s.market !== "IDX" && s.history && s.history.length); };
   const isLocal = code => !!(LOC.add[code] && !LOC.add[code].synced);
 
-  window.WL = { apply, openAdd, openRemove, openToken, isWatched, isLocal, resolve, refresh };
+  window.WL = { apply, openAdd, quickAdd, openRemove, openToken, isWatched, isLocal, resolve, refresh };
   // 萬一股價資料比這支程式先載完，就自己補套用一次
   if (typeof DB !== "undefined" && DB && DB.stocks && Object.keys(DB.stocks).length) apply().then(refresh);
 })();

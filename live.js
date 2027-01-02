@@ -296,7 +296,7 @@
           </div>
           <div class="controls">
             ${c.inDB && c.mkt !== "IDX" ? `<button id="svModel">估值模型</button><button id="svHist">自選股歷史</button>` : ""}
-            ${window.WL && c.mkt !== "IDX" ? (c.inDB ? `<button id="svWL">移出自選股</button>` : `<button id="svWL" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">＋ 加入自選股</button>`) : ""}
+            ${window.WL && c.mkt !== "IDX" ? (c.inDB ? `<button id="svWL">移出自選股</button>` : `<button id="svWL" style="background:var(--ink);color:var(--bg);border-color:var(--ink)" title="直接加入（放在「未分類」）">＋ 加入自選股</button><button id="svWLg" title="加入並選分類">選分類加入…</button>`) : ""}
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><div class="seg" id="svRange">${ranges.map(([r, l]) => `<button data-r="${r}" class="${r === svRange ? "on" : ""}">${l}</button>`).join("")}</div>${KCHART.toggleHtml("svMode")}</div>
@@ -318,8 +318,9 @@
       </div>`}
       ${setupHtml()}`;
     const wlb = $("#svWL");
-    if (wlb) wlb.onclick = () => c.inDB ? WL.openRemove(c.code)
-      : WL.openAdd({ code: c.code, name: c.name, market: isTW ? "TW" : "US", exchange: isTW ? (c.ex === "TPEx" ? "TPEx" : "TWSE") : (c.ex || "US") });
+    const wlIt = { code: c.code, name: c.name, market: isTW ? "TW" : "US", exchange: isTW ? (c.ex === "TPEx" ? "TPEx" : "TWSE") : (c.ex || "US") };
+    if (wlb) wlb.onclick = () => { if (c.inDB) return WL.openRemove(c.code); wlb.disabled = true; wlb.textContent = "加入中…"; WL.quickAdd(wlIt); };
+    const wlg = $("#svWLg"); if (wlg) wlg.onclick = () => WL.openAdd(wlIt);
     document.querySelectorAll("#svRange button").forEach(b => b.onclick = () => {
       svRange = b.dataset.r;
       document.querySelectorAll("#svRange button").forEach(x => x.classList.toggle("on", x === b));
